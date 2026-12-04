@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.3"
+PLUGIN_VERSION = "2.4"
 USER_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/user_channels.json"
 LIVE_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/live_channels.json"
 PLAYLISTS_DIR = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/playlists/"
@@ -225,6 +225,11 @@ class SettingsScreen(Screen, ConfigListScreen):
         self.list.append(getConfigListEntry("Cache Path (FHD playback):", self.cache_path_entry))
         self.list.append(getConfigListEntry("Auto-delete cache:", self.auto_delete_entry))
         self.list.append(getConfigListEntry("yt-dlp version (Info=Update):", self.version_entry))
+        self.update_ytdlp_entry = ConfigSelection(
+            choices=[("no", "No"), ("yes", "Yes - update now")],
+            default="no"
+        )
+        self.list.append(getConfigListEntry("Manual Update yt-dlp:", self.update_ytdlp_entry))
 
         ConfigListScreen.__init__(self, self.list, session=self.session)
 
@@ -404,6 +409,16 @@ class SettingsScreen(Screen, ConfigListScreen):
                 self.session.open(MessageBox, f"Error deleting: {str(e)}", MessageBox.TYPE_ERROR)
 
     def save(self):
+        # Ako je korisnik izabrao update yt-dlp - pokreni update
+        if self.update_ytdlp_entry.value == "yes":
+            self.update_ytdlp_entry.value = "no"  # resetuj da ne ostane zaglavljeno
+            try:
+                self["config"].invalidate(self.update_ytdlp_entry)
+            except:
+                pass
+            self.update_ytdlp()
+            return  # NE zatvaraj settings, update ima svoj callback
+
         print(f"[CiefpYouTube] Saving player_type: {self.player_entry.value}")
         self.settings['player_type'] = self.player_entry.value
         old_player = self.settings.get('player_type', '4097')
