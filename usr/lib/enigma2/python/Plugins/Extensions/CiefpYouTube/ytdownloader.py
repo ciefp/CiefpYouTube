@@ -316,11 +316,12 @@ class DownloadManager:
             return
         if format_type == 'mp3':
             output_template = os.path.join(download_path, f"{safe_title}.%(ext)s")
+            # ffmpeg na ovom boxu nema libmp3lame -> koristimo m4a (AAC) koji radi.
             cmd = [
                 'yt-dlp',
                 '-f', 'bestaudio',
                 '--extract-audio',
-                '--audio-format', 'mp3',
+                '--audio-format', 'm4a',
                 '--audio-quality', '0',
                 '-o', output_template,
                 '--no-warnings',
@@ -330,7 +331,7 @@ class DownloadManager:
                 '--no-playlist',
                 url
             ]
-            extension = 'mp3'
+            extension = 'm4a'
             timeout = 600
         else:  # mp4 - MERGE video+audio za FHD
             output_template = os.path.join(download_path, f"{safe_title}.%(ext)s")
@@ -367,12 +368,40 @@ class DownloadManager:
                 if self.callback:
                     self.callback('progress', title, self.completed_count, self.total_count, downloaded_file)
             else:
-                error_msg = result.stderr[:200] if result.stderr else "Unknown error"
-                log_download(url, title, "", success=False, error_msg=error_msg)
-                self.completed_count += 1
-                if self.callback:
-                    self.callback('error', title, self.completed_count, self.total_count, error_msg)
-                    
+                error_msg = result.stderr[:300] if result.stderr else "Unknown error"
+                err_lower = error_msg.lower()
+
+                # Poseban slučaj: MP3 konverzija pala jer ffmpeg nema libmp3lame.
+                # Fajl je ipak skinut (kao .m4a/.webm) - samo konverzija nije uspela.
+                if ("encoder not found" in err_lower
+                        or "audio conversion failed" in err_lower
+                        or "postprocessing" in err_lower and "mp3" in err_lower):
+                    # Pokušaj da nađeš skinuti fajl (m4a/webm/opus)
+                    downloaded_file = None
+                    try:
+                        for f in os.listdir(download_path):
+                            if safe_title in f and f.endswith(('.m4a', '.webm', '.opus', '.aac')):
+                                downloaded_file = os.path.join(download_path, f)
+                                break
+                    except:
+                        pass
+
+                    friendly_msg = ("Downloaded as m4a - MP3 conversion failed "
+                                    "(encoder not found). File is saved, not converted.")
+                    log_download(url, title, downloaded_file or "", success=True,
+                                 error_msg=friendly_msg)
+                    self.completed_count += 1
+                    if self.callback:
+                        self.callback('mp3_failed_but_saved', title,
+                                      self.completed_count, self.total_count,
+                                      downloaded_file or friendly_msg)
+                else:
+                    log_download(url, title, "", success=False, error_msg=error_msg)
+                    self.completed_count += 1
+                    if self.callback:
+                        self.callback('error', title, self.completed_count,
+                                      self.total_count, error_msg)
+
         except subprocess.TimeoutExpired:
             log_download(url, title, "", success=False, error_msg="Download timeout")
             self.completed_count += 1
@@ -667,7 +696,7 @@ class YouTubeDownloaderScreen(Screen):
         
         choices = [
             ("Download as MP4 (Video)", "mp4"),
-            ("Download as MP3 (Audio)", "mp3")
+            ("Download as M4A (Audio)", "mp3")
         ]
         self.session.openWithCallback(self.download_format_callback, ChoiceBox, title="Select download format:", list=choices)
     
@@ -685,19 +714,21 @@ class YouTubeDownloaderScreen(Screen):
             format_type,
             self.download_callback
         )
-    
     def download_callback(self, event, title, current, total, extra):
         """Callback za praćenje downloada"""
         from twisted.internet import reactor
-        
+
         if event == 'start':
             reactor.callFromThread(self.update_status_start, title, current, total)
         elif event == 'progress':
             reactor.callFromThread(self.update_status_progress, title, current, total, extra)
+        elif event == 'mp3_failed_but_saved':
+            reactor.callFromThread(self.update_status_mp3_saved, title, current, total, extra)
         elif event == 'error':
             reactor.callFromThread(self.update_status_error, title, current, total, extra)
         elif event == 'complete':
             reactor.callFromThread(self.download_complete, current, total)
+
 
     def update_status_start(self, title, current, total):
         percent = int((current - 1) / total * 100) if total > 0 else 0
@@ -720,11 +751,15 @@ class YouTubeDownloaderScreen(Screen):
 
     def update_status_error(self, title, current, total, error):
         percent = int(current / total * 100) if total > 0 else 0
-        self["status_line1"].setText("FAILED: " + title[:60])
-        self["status_line2"].setText(
-            "Error: " + error + " | " + str(current) + " of " + str(total) + " files (" + str(percent) + "%)")
-
-        # Čak i ako pukne, pomeri progres do te tačke
+        if "encoder not found" in error.lower() or "conversion failed" in error.lower():
+            self["status_line1"].setText("SAVED (m4a) - MP3 failed: " + title[:45])
+            self["status_line2"].setText(
+                "File downloaded as m4a. MP3 encoder (libmp3lame) missing. "
+                + str(current) + " of " + str(total))
+        else:
+            self["status_line1"].setText("FAILED: " + title[:60])
+            self["status_line2"].setText(
+                "Error: " + error + " | " + str(current) + " of " + str(total) + " files (" + str(percent) + "%)")
         self["progress_bar"].setValue(percent)
 
     def download_complete(self):
@@ -801,7 +836,7 @@ class YouTubeDownloaderScreen(Screen):
         
         choices = [
             ("Play & Download as MP4", "mp4"),
-            ("Play & Download as MP3", "mp3")
+            ("Play & Download as M4A", "mp3")
         ]
         self.session.openWithCallback(self.play_download_callback, ChoiceBox, title="Play and Download:", list=choices)
 
