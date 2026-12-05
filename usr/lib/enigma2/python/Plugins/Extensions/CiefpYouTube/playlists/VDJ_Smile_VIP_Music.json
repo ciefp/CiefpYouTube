@@ -3,504 +3,704 @@
   "original_term": "https://www.youtube.com/@vdjsmilevip/videos",
   "videos": [
     {
-      "title": "VDJ Smile - Don't Speak (Cover)",
-      "url": "https://www.youtube.com/watch?v=2TQvH8tqdu0",
-      "author": ""
+      "title": "VDJ Smile - Meet Me",
+      "url": "https://www.youtube.com/watch?v=Ur3nYscG-rA",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Ur3nYscG-rA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDS7t6SGe8DxKqR0uqUuRjLbqBu9A",
+      "duration": "4:05"
+    },
+    {
+      "title": "VDJ Smile - Unsaid",
+      "url": "https://www.youtube.com/watch?v=c6KWcJyWwBo",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/c6KWcJyWwBo/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAwJQ8amFx5GngwP2yxVluV9YEG-w",
+      "duration": "4:23"
+    },
+    {
+      "title": "VDJ Smile - Ascension",
+      "url": "https://www.youtube.com/watch?v=_Mc7TUXST00",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/_Mc7TUXST00/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDhCkRWrMbEBgzNxm0_TEucr4vQ6Q",
+      "duration": "3:03"
+    },
+    {
+      "title": "VDJ Smile - A Little Closer",
+      "url": "https://www.youtube.com/watch?v=Vm8TV9uMrOk",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Vm8TV9uMrOk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAeNDvaQcaY6B_WRsP9CGV8GnjGuA",
+      "duration": "3:10"
+    },
+    {
+      "title": "VDJ Smile - Tender Morning",
+      "url": "https://www.youtube.com/watch?v=C2_0ClQOVQg",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/C2_0ClQOVQg/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLC1ZWN-u1To40K3o4ZqpvFWLiA4Dw",
+      "duration": "2:57"
+    },
+    {
+      "title": "Hans Zimmer - Chevaliers de Sangreal (Smile Remix)",
+      "url": "https://www.youtube.com/watch?v=4QXE9Tk4BUY",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/4QXE9Tk4BUY/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLB7e25ZV4fgbngrSYoEmWtTPf01ig",
+      "duration": "4:09"
+    },
+    {
+      "title": "VDJ Smile - We Come 1",
+      "url": "https://www.youtube.com/watch?v=kqSCl359wC0",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/kqSCl359wC0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBM2QCJFEt_hw-J4C2l93hZ8ThSlg",
+      "duration": "4:08"
+    },
+    {
+      "title": "VDJ Smile - Euphoria",
+      "url": "https://www.youtube.com/watch?v=3eW4WfZTBbI",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/3eW4WfZTBbI/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCawM-4inocQ6tHtbfFFjQUm5lr3A",
+      "duration": "3:08"
+    },
+    {
+      "title": "VDJ Smile - Velvet Daydream",
+      "url": "https://www.youtube.com/watch?v=PsNOTB_EoSY",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/PsNOTB_EoSY/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhyIFEoNTAP&rs=AOn4CLDxLL-weg44annGJKBjqwGhLL2odA",
+      "duration": "3:18"
+    },
+    {
+      "title": "VDJ Smile - The Scientist",
+      "url": "https://www.youtube.com/watch?v=ow07AwIFIEE",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/ow07AwIFIEE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDH9SkC-en_AUMtpyyjE8zLZfpkBw",
+      "duration": "2:53"
+    },
+    {
+      "title": "VDJ Smile - Afterlight",
+      "url": "https://www.youtube.com/watch?v=ttSmd11aTh4",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/ttSmd11aTh4/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBxj6ZAKdEy6l62J_Px3oYTyxBn_Q",
+      "duration": "3:22"
+    },
+    {
+      "title": "VDJ Smile - Lunessa",
+      "url": "https://www.youtube.com/watch?v=KmfxYEv8xRs",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/KmfxYEv8xRs/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAdX-vYpbuNyrKHsFtfy-a6TqSjyg",
+      "duration": "3:30"
+    },
+    {
+      "title": "VDJ Smile - Veloria",
+      "url": "https://www.youtube.com/watch?v=TZd64t4qVSw",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/TZd64t4qVSw/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCwtjpfMcppKF4MoSme1royh_tBqg",
+      "duration": "2:13"
+    },
+    {
+      "title": "VDJ Smile - Nocturnal",
+      "url": "https://www.youtube.com/watch?v=d-PIyxFRANk",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/d-PIyxFRANk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCL6_D00W7YVzK5FrED4nLuRDzeiw",
+      "duration": "3:08"
+    },
+    {
+      "title": "Time - Hans Zimmer (Smile Remix)",
+      "url": "https://www.youtube.com/watch?v=xHjAbqHIVWo",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/xHjAbqHIVWo/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCQ0DmnFPNqyBZjHVlLFqWaBAu46A",
+      "duration": "3:49"
+    },
+    {
+      "title": "VDJ Smile - Midnight Whistle",
+      "url": "https://www.youtube.com/watch?v=9atspaOz4XA",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/9atspaOz4XA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCz1ZrJTcOtlb13vRLsZjhAORpGQw",
+      "duration": "2:24"
+    },
+    {
+      "title": "VDJ Smile - Love Begins",
+      "url": "https://www.youtube.com/watch?v=vhyslXYtaY8",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/vhyslXYtaY8/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAIEIGGpzejxV-GIPLVFxGGw4vUzQ",
+      "duration": "4:44"
+    },
+    {
+      "title": "VDJ Smile - Ride That Feeling",
+      "url": "https://www.youtube.com/watch?v=Kh6roZk0ZEo",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Kh6roZk0ZEo/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLA9stxArfBvCwyYqB7-KcwyTW8log",
+      "duration": "3:05"
+    },
+    {
+      "title": "VDJ Smile - Summer Rush",
+      "url": "https://www.youtube.com/watch?v=GoJ_-b7UkI0",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/GoJ_-b7UkI0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCOzJOLRMXU4ZHL7xqA7Vgue_Fvww",
+      "duration": "3:15"
+    },
+    {
+      "title": "VDJ Smile - Ocean Drive",
+      "url": "https://www.youtube.com/watch?v=lilUgtrM1ww",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/lilUgtrM1ww/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBL2RdVvzEF6L7-78OkC44d6D_upA",
+      "duration": "2:12"
+    },
+    {
+      "title": "VDJ Smile - Ethereal",
+      "url": "https://www.youtube.com/watch?v=ZU3sZSL9vEk",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/ZU3sZSL9vEk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAOh49r_S2R_SvG6hO9eHWcnkvYOw",
+      "duration": "2:48"
+    },
+    {
+      "title": "VDJ SMILE - AWAKENING",
+      "url": "https://www.youtube.com/watch?v=rT6WP2RceZc",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/rT6WP2RceZc/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIEwoPzAP&rs=AOn4CLAtkH331KI4EszJJf5J4XRahVVpDw",
+      "duration": "2:59"
+    },
+    {
+      "title": "Voyage Voyage (Smile Remix)",
+      "url": "https://www.youtube.com/watch?v=fwniiRODMT0",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/fwniiRODMT0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAoDFqOYqr2xQaFxcwHLqG4kyiyIA",
+      "duration": "3:26"
     },
     {
       "title": "Tony Igy - Open Fire (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=xtCKKbjRlPA",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/xtCKKbjRlPA/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhKIGIoZTAP&rs=AOn4CLATM-2MYOYXgBt7YtzNDfvaCIPq3g",
+      "duration": "2:40"
     },
     {
       "title": "The Summer (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=PU5twNGySpY",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/PU5twNGySpY/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCvA9m-1kXcsQukoTuQAju1mu7EDg",
+      "duration": "3:54"
     },
     {
       "title": "Casablanca (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=JZdQSH7nJYE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/JZdQSH7nJYE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDFTWezzfG7sLMEU6oIbsOvF8QI8A",
+      "duration": "3:17"
     },
     {
       "title": "VDJ Smile - Velvet Motion (Original Mix)",
       "url": "https://www.youtube.com/watch?v=9SYF_G6cO8E",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/9SYF_G6cO8E/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBRBWWnbeMMZFSPwE32GSkUXha-ew",
+      "duration": "3:37"
     },
     {
       "title": "Hans Zimmer - Time (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=2zv4xQjqnas",
-      "author": ""
-    },
-    {
-      "title": "All The Time (Smile Remix)",
-      "url": "https://www.youtube.com/watch?v=rWFm9bwQSTM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/2zv4xQjqnas/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDr4OrTVIK8rt6ovFwGVHbukf3pVQ",
+      "duration": "3:34"
     },
     {
       "title": "Starix, Mia Flower - In Your Eyes",
       "url": "https://www.youtube.com/watch?v=9ma3A9vmXMA",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/9ma3A9vmXMA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDKeoAwbvM1FTnbYnmHScXpnhY7zQ",
+      "duration": "3:02"
     },
     {
       "title": "What Is Love (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=6lrPMyvQE2g",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/6lrPMyvQE2g/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBzb33vEMx4UxpjcPk01FtjJ2b4tg",
+      "duration": "3:21"
     },
     {
       "title": "VDJ Smile - Pull Me Closer (Original Mix)",
       "url": "https://www.youtube.com/watch?v=263DHTBw2BQ",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/263DHTBw2BQ/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhbIGQoZTAP&rs=AOn4CLDS1FOqxijv-HiDWDQ0h2gpA2l99g",
+      "duration": "4:37"
     },
     {
       "title": "Melanie C - I Turn To You (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=npru_pXAmIg",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/npru_pXAmIg/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBWlU-pDGT7K9q0mvRqXeuprXUVHQ",
+      "duration": "3:57"
     },
     {
       "title": "Tony Igy - Ethereal (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=V3xq1OLI4Ts",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/V3xq1OLI4Ts/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCwcTar21QhAM9ebgQKw3nLMvFsgg",
+      "duration": "2:58"
     },
     {
       "title": "Need To Feel Loved (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=x1wIGWyu3fE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/x1wIGWyu3fE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBQKMq5p9BThhxhnqEQUMNEDUn1Lw",
+      "duration": "4:12"
     },
     {
       "title": "VDJ Smile - Ameno",
       "url": "https://www.youtube.com/watch?v=vuO_r-9iHPo",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/vuO_r-9iHPo/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCnaUPrNg7iEfJ0aEFWRZkIOaX1vA",
+      "duration": "5:06"
     },
     {
       "title": "VDJ Smile - Voyage Voyage",
       "url": "https://www.youtube.com/watch?v=uilxnFw22GU",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/uilxnFw22GU/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBrIqdci7l_vGduYtsbUwXP3CmzFg",
+      "duration": "3:19"
     },
     {
       "title": "Mika - Relax, Take It Easy (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=jPAHgkkHjzA",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/jPAHgkkHjzA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLA61bYjCHcrU1DNr-J8ztxUd3Rk7w",
+      "duration": "3:05"
     },
     {
       "title": "Hans Zimmer - Interstellar (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=QLpzECbTi7o",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/QLpzECbTi7o/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGUoZTAP&rs=AOn4CLAzLT57Cplan5dvxD-d9UgGfjspaw",
+      "duration": "2:39"
     },
     {
       "title": "Waiting For You (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=63Q2-B19e_E",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/63Q2-B19e_E/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDoRahsc4x4HkyecTzz5zkZQiMZtg",
+      "duration": "4:19"
     },
     {
       "title": "LP - Lost On You (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=gWhMGfwEsk0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/gWhMGfwEsk0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDUO6VudLXpb9Zis1RbswTeDSw2Yw",
+      "duration": "4:43"
     },
     {
       "title": "Poets of the Fall - Carnival of Rust (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=nHXd7pX-tLk",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/nHXd7pX-tLk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBSWFarEu06VIpT0gKDYazzc0zU0g",
+      "duration": "3:05"
     },
     {
       "title": "G-Spott - Sadness (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=Djo2wkAOQaI",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Djo2wkAOQaI/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCNmYpxeQMXFbYH1A6WvSSGSCBGZQ",
+      "duration": "3:31"
     },
     {
       "title": "Tony Igy - Perfect World (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=zmBNBMRuPXc",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/zmBNBMRuPXc/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBQ3j4COqgHoFHfiHh-7TOZ_NoR8Q",
+      "duration": "5:11"
     },
     {
       "title": "MALFA - SO LONG (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=Wcx5Ix0U_iw",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Wcx5Ix0U_iw/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDJJ5hGnzrCCtgCx05cscj40gkx6w",
+      "duration": "3:49"
     },
     {
       "title": "Enigma - The Rivers Of Belief (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=K2phNW86_Wk",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/K2phNW86_Wk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCZ3NvFcX2jMm8wjzW00pyvKyRYfQ",
+      "duration": "3:41"
     },
     {
       "title": "Hans Zimmer - Chevaliers de Sangreal (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=SgTVKpAqLGk",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/SgTVKpAqLGk/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAFunph1O9KU0CEkzvdp2Xk6pWDZg",
+      "duration": "5:01"
     },
     {
       "title": "Ameno - The Scientist (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=8cD6vX_GESg",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/8cD6vX_GESg/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLApwCPH2Y2me461DkOnxTCUOoxeMg",
+      "duration": "2:53"
     },
     {
       "title": "Kolya Funk & Matvey Emerson - Summertime Sadness (Red Line & M1CH3L P Remix)",
       "url": "https://www.youtube.com/watch?v=UGfOkq0prc0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/UGfOkq0prc0/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhyIEkoRzAP&rs=AOn4CLBL04SA0V37bN8RIffS2UknwsHLkA",
+      "duration": "3:37"
     },
     {
       "title": "Hans Zimmer - King Arthur (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=t9Rbeu_e9OU",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/t9Rbeu_e9OU/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAzv2a1kIYB2bwDvy-oKKLTqgx8GA",
+      "duration": "3:49"
     },
     {
       "title": "SHNAPS & Kolya Funk - Ecstasy",
       "url": "https://www.youtube.com/watch?v=fSLYpQM_u1c",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/fSLYpQM_u1c/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCXHYgoHPIGnaNdyj2Ct1uNIe2eyQ",
+      "duration": "2:52"
     },
     {
       "title": "Osman Altun & Ersin Ersavas - Are We Dreaming (Original Mix)",
       "url": "https://www.youtube.com/watch?v=nawOh0SpPFw",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/nawOh0SpPFw/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAo8-W5Azh4eOxDGiF4rsHwC7sT_g",
+      "duration": "3:35"
     },
     {
       "title": "Achertz - Let Me Remind",
       "url": "https://www.youtube.com/watch?v=htBuCTcCzpE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/htBuCTcCzpE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDvIHIGUgWQ-7vLQtw5zNHrc0fkOA",
+      "duration": "2:07"
     },
     {
       "title": "Tony Igy - Cascade (Smile Remix)",
       "url": "https://www.youtube.com/watch?v=BwzAl00LZwM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/BwzAl00LZwM/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAJx5Duxeumg_VNG-085uqH8KPAew",
+      "duration": "2:55"
     },
     {
       "title": "Voyage Voyage  (ScaFra Remix)",
       "url": "https://www.youtube.com/watch?v=lK3D0i-E-jY",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/lK3D0i-E-jY/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBt70MZWNjdtduKIemG1_vG0TzZdQ",
+      "duration": "5:31"
     },
     {
       "title": "Titanic  - My Heart Will Go On 2025",
       "url": "https://www.youtube.com/watch?v=jtLrqggCpFM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/jtLrqggCpFM/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARg5IE4ocjAP&rs=AOn4CLAFliSHbpu9baiBvyjIKh-pHNj1yw",
+      "duration": "3:36"
     },
     {
       "title": "Rastafair - Beyond",
       "url": "https://www.youtube.com/watch?v=kW4B_ltzGy4",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/kW4B_ltzGy4/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLB9Pq5d4H_VeNhHqfVCPycfKsdJwg",
+      "duration": "2:49"
     },
     {
       "title": "Bones & Eddy Baker ft. Night Lovell - Mary Jane (DEELIZE Remix)",
       "url": "https://www.youtube.com/watch?v=WhtQCbA266M",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/WhtQCbA266M/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhCIE8oZTAP&rs=AOn4CLAKuBNwBnu4AYPozzdhgKDTqfoDXQ",
+      "duration": "3:30"
     },
     {
       "title": "Enigma - The Rivers Of Belief (DJ PEPUSNIK Remix)",
       "url": "https://www.youtube.com/watch?v=hM_BtUQXS-g",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/hM_BtUQXS-g/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBVscyzuueNiCpcRkf2yOrokc7UTQ",
+      "duration": "3:42"
     },
     {
       "title": "Rastafair - Ruxania",
       "url": "https://www.youtube.com/watch?v=p6GI-ad8xKc",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/p6GI-ad8xKc/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAh2czAjFKqMtnmKhFNSPTvBiQdPQ",
+      "duration": "2:56"
     },
     {
       "title": "Smile - Cherish (Original Mix)",
       "url": "https://www.youtube.com/watch?v=nFIyOHcNA0s",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/nFIyOHcNA0s/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBwIE5MgmmN86bliZSiuxwqNhN9AQ",
+      "duration": "2:26"
     },
     {
       "title": "Rastafair - Onesima",
       "url": "https://www.youtube.com/watch?v=WDTAGA8MBpM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/WDTAGA8MBpM/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDReNCEOkmW3zfyuc9kM5x_M2pg5Q",
+      "duration": "2:21"
     },
     {
       "title": "Hans Zimmer - Time (Remix 2024)",
       "url": "https://www.youtube.com/watch?v=I0LUKzVxB5s",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/I0LUKzVxB5s/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAA3OnTZMQcwiq-ve_5ELw_O2iQpg",
+      "duration": "3:25"
     },
     {
       "title": "Rastafair - Seneamin",
       "url": "https://www.youtube.com/watch?v=NbAp8Lcq6g0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/NbAp8Lcq6g0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBs19wYtYv2n6Mzcpy2zH78fgA82A",
+      "duration": "2:54"
+    },
+    {
+      "title": "Rastafair - Saybore",
+      "url": "https://www.youtube.com/watch?v=Y772aHPL3gQ",
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Y772aHPL3gQ/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARg_IGUoLjAP&rs=AOn4CLChp1vUTmQMFy3nFWZnAx-A7BWudQ",
+      "duration": "3:15"
     },
     {
       "title": "Voyage Voyage (Pirogov Deep Mix)",
       "url": "https://www.youtube.com/watch?v=VS794N5aPSM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/VS794N5aPSM/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhyIEgoQDAP&rs=AOn4CLBDHX2_W3XxpeAGNLM9vVEFNiax6A",
+      "duration": "5:38"
     },
     {
       "title": "Rastafair - Beonse",
       "url": "https://www.youtube.com/watch?v=x1LXTWtzQao",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/x1LXTWtzQao/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhyIE0oLDAP&rs=AOn4CLDmUQiP4wurD146wOs9sxoHQrNabw",
+      "duration": "3:22"
     },
     {
       "title": "Sansasmody - Feritayles",
       "url": "https://www.youtube.com/watch?v=GuhYLsfVeAY",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/GuhYLsfVeAY/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDg1x8QSJz12Flu95aZzorFS3uh2A",
+      "duration": "2:43"
     },
     {
       "title": "Rastafair - Vionsel Violin",
       "url": "https://www.youtube.com/watch?v=qQzuefFPv0Q",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/qQzuefFPv0Q/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAYip0926Ngwjx-xLV57w_sK-pTLw",
+      "duration": "2:32"
     },
     {
       "title": "Try (Dj Kapral Remix)",
       "url": "https://www.youtube.com/watch?v=2uwMWf3dw9k",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/2uwMWf3dw9k/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLColyZw0XmRu2JLnEdkHmffCCQYAg",
+      "duration": "3:12"
     },
     {
       "title": "Rastafair - Friendships (Remix 2023)",
       "url": "https://www.youtube.com/watch?v=t7G-8E4M4hQ",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/t7G-8E4M4hQ/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLARf3FSYXj0ggjJldZKtNWwQJNmYw",
+      "duration": "3:33"
     },
     {
       "title": "Rastafair - New Sanday",
       "url": "https://www.youtube.com/watch?v=h1rNH9TrTFo",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/h1rNH9TrTFo/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLD5HI5MGQjaZHrNpdbXROlFbvCIvQ",
+      "duration": "3:02"
     },
     {
       "title": "Kosheen - under fire (Zeuskiss Remix)",
       "url": "https://www.youtube.com/watch?v=vK7yDV48wJs",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/vK7yDV48wJs/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCa48r6Z7LCjSLjIuBvsjHfDtle8A",
+      "duration": "3:09"
     },
     {
       "title": "Sansasmody - Astranafob",
       "url": "https://www.youtube.com/watch?v=fzSoWBfVKZ0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/fzSoWBfVKZ0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDd68MkM4i4_pW7hASLFCRrlQdXAw",
+      "duration": "2:49"
     },
     {
       "title": "Rastafair  - Shape of You Enesy",
       "url": "https://www.youtube.com/watch?v=p0eAqDHJCCE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/p0eAqDHJCCE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCsEIhQEin3S2gPxPEwlMJjEoa7UQ",
+      "duration": "2:27"
     },
     {
       "title": "Rastafair - Sadness Day",
       "url": "https://www.youtube.com/watch?v=Tw-f_g6o6dM",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Tw-f_g6o6dM/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBl2IdyhSdkND1wkNJayJOD-kJyUw",
+      "duration": "3:39"
     },
     {
       "title": "Sylver - Forgiven (Dj Crashmaster Remix)",
       "url": "https://www.youtube.com/watch?v=8JEq39t5q-w",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/8JEq39t5q-w/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCGnBZYKZ4bqeREcsS07OkR5cNQZQ",
+      "duration": "3:28"
     },
     {
       "title": "Rastafair - Onedexsly",
       "url": "https://www.youtube.com/watch?v=_Ljoi2COqR4",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/_Ljoi2COqR4/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAlJPymTVXerEAHdwlZdn_kuqL3gA",
+      "duration": "2:51"
     },
     {
       "title": "Sansasmody - Sellenyas",
       "url": "https://www.youtube.com/watch?v=moNZs21_04s",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/moNZs21_04s/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLC0ei5ubKof-TZtMtNUwieZ495XxQ",
+      "duration": "4:05"
     },
     {
       "title": "Rastafair - Broken ( Original Mix )",
       "url": "https://www.youtube.com/watch?v=SQrKDKo4vos",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/SQrKDKo4vos/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIE8oRDAP&rs=AOn4CLCqdYO1w5aGcZysYQf1zUuV7lmegg",
+      "duration": "3:34"
     },
     {
       "title": "Rafo - Sunset City(Igi Remix)",
       "url": "https://www.youtube.com/watch?v=i91ptYggM5Y",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/i91ptYggM5Y/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDKlTSjjf3Ms79wt5pjfh4kTnbQEg",
+      "duration": "5:21"
     },
     {
       "title": "Katy Perry- Rise (AndreiD remix)",
       "url": "https://www.youtube.com/watch?v=ElzDVaOoa5Y",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/ElzDVaOoa5Y/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGUoZTAP&rs=AOn4CLDxzCGQS3zb2cPj03CRe2HVcDDuyA",
+      "duration": "4:17"
     },
     {
       "title": "Jay Aliyev - I Can High (Igi Remix)",
       "url": "https://www.youtube.com/watch?v=bg0iWDGO7j0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/bg0iWDGO7j0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAvO7xHolm4OgKK-QvGd_TP43vUuQ",
+      "duration": "4:20"
     },
     {
       "title": "Burak Cilt, Sergen Tekin - Summer Jam (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=Wy-amyurUPc",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Wy-amyurUPc/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIEwoPTAP&rs=AOn4CLDEo_hBQUg4aFzQSyurx5iFUShGTw",
+      "duration": "3:27"
     },
     {
       "title": "Rastafair x Felarexsz x Muratti - Sensiz",
       "url": "https://www.youtube.com/watch?v=Srzvip0CWU4",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Srzvip0CWU4/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDZABateord20silljt8HajdLeyJg",
+      "duration": "3:42"
     },
     {
       "title": "Melih Aydogan - Not Today (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=toCV0GxkEes",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/toCV0GxkEes/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGUoZTAP&rs=AOn4CLBC7tXPDAOf2E5o6x3DTB5JX-eWtg",
+      "duration": "4:05"
     },
     {
       "title": "Burak Cilt - Business (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=5Sb_qTaHwGU",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/5Sb_qTaHwGU/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBlaxMwllDoJhQxeptdd-KKz8pI3Q",
+      "duration": "4:28"
     },
     {
       "title": "Melih Aydogan - Hold On Baby (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=JTUVj1_ceLE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/JTUVj1_ceLE/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAHZTnwoWXz0wLieSnOmSyTIxw_8A",
+      "duration": "5:06"
     },
     {
       "title": "Faraway (HAYASA G & Blad3 Remix)",
       "url": "https://www.youtube.com/watch?v=GAbkad9pBAQ",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/GAbkad9pBAQ/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhYIGUoZTAP&rs=AOn4CLC41v9bCnMZCBWfrwn1TYTPrOlA8w",
+      "duration": "2:19"
     },
     {
       "title": "Melih Aydogan Ft. Bensu - Is It Love (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=iUjTJT8lD5k",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/iUjTJT8lD5k/hqdefault.jpg?sqp=-oaymwEcCOADEI4CSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLB6OICivZPP-yr_w5LTN4H9_c68eQ",
+      "duration": "5:23"
     },
     {
       "title": "Papa Tin - I Miss You (Igi Remix)",
       "url": "https://www.youtube.com/watch?v=DryOQJz9RLs",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/DryOQJz9RLs/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBjjVkFeV4S0kOMyzZDGk3Yp7UkVw",
+      "duration": "5:03"
     },
     {
       "title": "Julius Novoxrona - Npoydem",
       "url": "https://www.youtube.com/watch?v=6GRGzBOr68k",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/6GRGzBOr68k/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBstsqqDOIq3AEiElo--6B1OOD-Jg",
+      "duration": "3:45"
     },
     {
       "title": "Sharapov & Apelislin - Tasty (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=WRHt4xwy_80",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/WRHt4xwy_80/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLB9o348YbcSSBJyqwsgq8emEf3J2w",
+      "duration": "5:02"
     },
     {
       "title": "Wrigley - New Life (Igi Remix)",
       "url": "https://www.youtube.com/watch?v=eZAPgkO_2A0",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/eZAPgkO_2A0/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDHjsJVLKHQVM_zmhT4b2Au50Q2iA",
+      "duration": "5:05"
     },
     {
       "title": "Sansasmody - Sima",
       "url": "https://www.youtube.com/watch?v=L8y9rNoh-YQ",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/L8y9rNoh-YQ/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBpfQi6tRlgVbDf94LtTHidccIsHQ",
+      "duration": "3:11"
     },
     {
       "title": "Rastafair x Sansasmody - Deaxwen",
       "url": "https://www.youtube.com/watch?v=Cc61hb7BMAA",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/Cc61hb7BMAA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLA3B7kMz7n_QMD7kd_vXng9GmAcTA",
+      "duration": "2:19"
     },
     {
       "title": "Melih Aydogan Ft. Ria - Loved By You (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=bddf7xHu9GA",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/bddf7xHu9GA/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAx6rTdmC12zF2CgbF92i-4xye07Q",
+      "duration": "4:33"
     },
     {
       "title": "Sansasmody - Fealko",
       "url": "https://www.youtube.com/watch?v=z9OINcMRYiY",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/z9OINcMRYiY/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCO-fA-Gjb0zY6CXaMZRjWNyn_58Q",
+      "duration": "3:19"
     },
     {
       "title": "A - Mase Feat. Sharliz - Crush (The Distance & Igi Remix)",
       "url": "https://www.youtube.com/watch?v=l46vA5L3H64",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/l46vA5L3H64/hq720.jpg?sqp=-oaymwEcCOgCEMoBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCqXOUJilq4TneAE6LJJpSe_yzgGA",
+      "duration": "4:56"
     },
     {
       "title": "Sonarise & Altro - Now Or Never ft.Inchris",
       "url": "https://www.youtube.com/watch?v=gw3FLobrRJE",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/gw3FLobrRJE/hq720.jpg?sqp=-oaymwE2COgCEMoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB1AaAAuADigIMCAAQARhyIE8oOTAP&rs=AOn4CLBclAnwid0OjQndJJIM-vUn5yiQog",
+      "duration": "3:43"
     },
     {
       "title": "Sansasmody - Eyslay",
       "url": "https://www.youtube.com/watch?v=uax6s1hd7Ps",
-      "author": ""
-    },
-    {
-      "title": "Hiss Band feat. Natune - Two Souls (The Disatance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=36nTI6KvTsY",
-      "author": ""
-    },
-    {
-      "title": "Sean David - I'm In Love (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=0zgmk7_zzhQ",
-      "author": ""
-    },
-    {
-      "title": "Melih Aydogan - Self Control (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=GQ7uLb4dwTU",
-      "author": ""
-    },
-    {
-      "title": "Rastafair x Shirfine - Illusionary",
-      "url": "https://www.youtube.com/watch?v=dhpztGcJqD4",
-      "author": ""
-    },
-    {
-      "title": "Anton Ishutin feat. Note U - Be My Lover(The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=EZfIDNwikik",
-      "author": ""
-    },
-    {
-      "title": "Burak Cilt - Missing (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=26sB64s-PF4",
-      "author": ""
-    },
-    {
-      "title": "Rastafair x Dynoro - Amorssis (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=E-N-8gwj4w8",
-      "author": ""
-    },
-    {
-      "title": "Moxura - Paradise (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=9_0PR4MJdw8",
-      "author": ""
-    },
-    {
-      "title": "Patrick Hofmann & Sharapov - So Much Feeling (Nezhdan Remix)",
-      "url": "https://www.youtube.com/watch?v=ZBecURId5FE",
-      "author": ""
-    },
-    {
-      "title": "Sonarise & Altro - WIcked Game  ft.Danae",
-      "url": "https://www.youtube.com/watch?v=OUWKGkxU3jg",
-      "author": ""
-    },
-    {
-      "title": "Sharapov - Now (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=NaxeopQHL9s",
-      "author": ""
-    },
-    {
-      "title": "Rastafair - Esatizm (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=X_nIC-3u-34",
-      "author": ""
-    },
-    {
-      "title": "Diego Power - Don't Look At Me (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=qz6PWx_TENY",
-      "author": ""
-    },
-    {
-      "title": "Rastafair - Hylers (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=QnHnANRvv5M",
-      "author": ""
-    },
-    {
-      "title": "Sonarise & Altro - Either way ft. Inchris",
-      "url": "https://www.youtube.com/watch?v=lCCTCRh2hIk",
-      "author": ""
-    },
-    {
-      "title": "Bo Ligatov\u0430 ft. Talyk & Veklich & Sax Kipko - Forgiven (Sylver Cover)",
-      "url": "https://www.youtube.com/watch?v=w1YytPaTWsY",
-      "author": ""
-    },
-    {
-      "title": "Tuna Ozdemir - Paradise (The Distance & Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=cuLFkAITOaI",
-      "author": ""
-    },
-    {
-      "title": "Rafo - Voices In My Head (Igi Remix)",
-      "url": "https://www.youtube.com/watch?v=ISN0E43VxLo",
-      "author": ""
-    },
-    {
-      "title": "The Distance & Igi - Moving Apart (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=88qwSWxbFEk",
-      "author": ""
-    },
-    {
-      "title": "Tony Igy - Aiforia (Extended Mix) New Video HD 2021",
-      "url": "https://www.youtube.com/watch?v=ypUjwjL5zsg",
-      "author": ""
-    },
-    {
-      "title": "Staco - It's a Fine Day (House Mix)",
-      "url": "https://www.youtube.com/watch?v=X1DuqgAJmjM",
-      "author": ""
-    },
-    {
-      "title": "Arthur Distone - Waiting (Original Mix)",
-      "url": "https://www.youtube.com/watch?v=uH9-7J16OiY",
-      "author": ""
+      "author": "",
+      "thumbnail": "https://i.ytimg.com/vi/uax6s1hd7Ps/hqdefault.jpg?sqp=-oaymwEcCOADEI4CSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLBmBpmETAf6YPC6_KnfMqo5xciZBg",
+      "duration": "3:33"
     }
   ]
 }

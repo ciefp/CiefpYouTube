@@ -23,13 +23,13 @@ class ShortsExtractor:
             'ignoreerrors': True,
             'extractor-args': 'youtube:player_client=android,web',
             'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'js_runtimes': {'node': {}},  # <-- ISPRAVNO - dict, ne string
+            'js_runtimes': {'node': {}},
         }
 
     def get_shorts_list(self, source_type, search_term=None):
         video_list = []
         
-        # Define search terms for different categories
+        # Definicije pretrage za različite kategorije
         if source_type == "yt_shorts":
             search_terms = ["shorts trending", "#shorts"]
         elif source_type == "yt_music":
@@ -125,12 +125,28 @@ class ShortsExtractor:
                                     video_url = f"https://www.youtube.com/watch?v={entry['id']}"
                                 
                                 if video_url:
+                                    # Thumbnail
+                                    thumb_url = ""
+                                    thumbs = entry.get('thumbnails') or []
+                                    if thumbs:
+                                        thumb_url = thumbs[0].get('url', '')
+                                    
+                                    # Trajanje
+                                    duration_str = ""
+                                    dur_secs = entry.get('duration')
+                                    if dur_secs:
+                                        mins = int(dur_secs // 60)
+                                        secs = int(dur_secs % 60)
+                                        duration_str = f"{mins}:{secs:02d}"
+
                                     video_list.append({
                                         'title': entry.get('title', 'No title')[:100],
                                         'url': video_url,
-                                        'author': entry.get('uploader', 'Unknown') or 'Unknown'
+                                        'author': entry.get('uploader', 'Unknown') or 'Unknown',
+                                        'thumbnail': thumb_url,
+                                        'duration': duration_str
                                     })
-                                    print(f"[CiefpYouTube] + {entry.get('title', 'Unknown')[:50]}")
+                                    print(f"[CiefpYouTube] + {entry.get('title', 'Unknown')[:50]} ({duration_str})")
                                     
                                     if len(video_list) >= self.max_results:
                                         break
@@ -162,10 +178,26 @@ class ShortsExtractor:
                         if entry.get('id'):
                             video_url = f"https://www.youtube.com/watch?v={entry['id']}"
 
+                        # Thumbnail
+                        thumb_url = ""
+                        thumbs = entry.get('thumbnails') or []
+                        if thumbs:
+                            thumb_url = thumbs[0].get('url', '')
+                        
+                        # Trajanje
+                        duration_str = ""
+                        dur_secs = entry.get('duration')
+                        if dur_secs:
+                            mins = int(dur_secs // 60)
+                            secs = int(dur_secs % 60)
+                            duration_str = f"{mins}:{secs:02d}"
+
                         video_list.append({
                             'title': entry.get('title', 'No title')[:100],
                             'url': video_url,
-                            'author': entry.get('uploader', '')
+                            'author': entry.get('uploader', ''),
+                            'thumbnail': thumb_url,
+                            'duration': duration_str
                         })
 
         except Exception as e:
@@ -176,76 +208,83 @@ class ShortsExtractor:
     def extract_live_channel(self, channel_url):
         video_list = []
 
+        # Za live streamove pravimo nove opcije BEZ format restrikcija
+        live_opts = {
+            'quiet': True,
+            'no_warnings': True,
+            'extract_flat': False,
+            'ignoreerrors': True,
+            'extractor-args': 'youtube:player_client=android,web',
+            'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'js_runtimes': {'node': {}},
+        }
         try:
-
             urls_to_try = []
-
-            # 1. prvo original URL iz JSON
             urls_to_try.append(channel_url.rstrip('/'))
 
-            # 2. fallback /live
             if "/live" not in channel_url:
                 urls_to_try.append(channel_url.rstrip('/') + "/live")
 
-            # 3. fallback /streams
             if "/streams" not in channel_url:
                 urls_to_try.append(channel_url.rstrip('/') + "/streams")
 
             print(f"[CiefpYouTube] LIVE TRY URLS: {urls_to_try}")
 
             for test_url in urls_to_try:
-
                 try:
                     print(f"[CiefpYouTube] TRY: {test_url}")
 
-                    with yt_dlp.YoutubeDL(self.ydl_opts) as ydl:
+                    # Koristimo live_opts umesto self.ydl_opts
+                    with yt_dlp.YoutubeDL(live_opts) as ydl:
                         info = ydl.extract_info(test_url, download=False)
 
                     if not info:
                         continue
 
-                    # direktan LIVE stream
+                    # Direktan LIVE stream
                     if info.get('_type') != 'playlist':
-
-                        video_url = (
-                                info.get('webpage_url')
-                                or info.get('url')
-                        )
-
+                        video_url = info.get('webpage_url') or info.get('url')
                         if video_url:
+                            # Thumbnail
+                            thumb_url = ""
+                            thumbs = info.get('thumbnails') or []
+                            if thumbs:
+                                thumb_url = thumbs[0].get('url', '')
+
                             video_list.append({
                                 'title': info.get('title', 'LIVE')[:100],
                                 'url': video_url,
-                                'author': info.get('uploader', 'LIVE')
+                                'author': info.get('uploader', 'LIVE'),
+                                'thumbnail': thumb_url,
+                                'duration': 'LIVE'
                             })
 
                             print(f"[CiefpYouTube] LIVE DIRECT OK")
                             return video_list
 
-                    # streams lista
+                    # Lista streamova
                     elif 'entries' in info:
-
                         for entry in info['entries']:
-
                             if not entry:
                                 continue
 
-                            if (
-                                    entry.get('live_status') == 'is_live'
-                                    or entry.get('is_live')
-                            ):
-
+                            if entry.get('live_status') == 'is_live' or entry.get('is_live'):
                                 video_url = entry.get('url')
-
                                 if entry.get('id'):
-                                    video_url = (
-                                        f"https://www.youtube.com/watch?v={entry['id']}"
-                                    )
+                                    video_url = f"https://www.youtube.com/watch?v={entry['id']}"
+
+                                # Thumbnail
+                                thumb_url = ""
+                                thumbs = entry.get('thumbnails') or []
+                                if thumbs:
+                                    thumb_url = thumbs[0].get('url', '')
 
                                 video_list.append({
                                     'title': entry.get('title', 'LIVE')[:100],
                                     'url': video_url,
-                                    'author': entry.get('uploader', 'LIVE')
+                                    'author': entry.get('uploader', 'LIVE'),
+                                    'thumbnail': thumb_url,
+                                    'duration': 'LIVE'
                                 })
 
                                 print(f"[CiefpYouTube] LIVE STREAM FOUND")
@@ -254,7 +293,6 @@ class ShortsExtractor:
                 except Exception as e:
                     print(f"[CiefpYouTube] TRY FAILED: {test_url}")
                     print(str(e))
-
                     continue
 
         except Exception as e:

@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.4"
+PLUGIN_VERSION = "2.5"
 USER_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/user_channels.json"
 LIVE_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/live_channels.json"
 PLAYLISTS_DIR = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/playlists/"
@@ -158,21 +158,6 @@ class SettingsScreen(Screen, ConfigListScreen):
             choices=self.player_choices,
             default=self.settings.get('player_type', '4097'))
 
-        # ===== Webcam timeout choices =====
-        self.webcam_timeout_choices = [
-            ("15", "15 seconds"),
-            ("20", "20 seconds"),
-            ("25", "25 seconds"),
-            ("30", "30 seconds"),
-            ("45", "45 seconds"),
-            ("60", "60 seconds"),
-        ]
-
-        self.webcam_timeout_entry = ConfigSelection(
-            choices=self.webcam_timeout_choices,
-            default=self.settings.get('webcam_timeout', '20')
-        )
-
         # ===== Playback Mode =====
         self.playback_mode_choices = [
             ("ask", "Ask every time (show menu)"),
@@ -220,7 +205,6 @@ class SettingsScreen(Screen, ConfigListScreen):
         self.list.append(getConfigListEntry("Max Results per Search:", self.results_entry))
         self.list.append(getConfigListEntry("Mini Skin Opacity:", self.mini_opacity_entry))
         self.list.append(getConfigListEntry("Media Player Type:", self.player_entry))
-        self.list.append(getConfigListEntry("Webcam Auto-Switch Timeout:", self.webcam_timeout_entry))
         self.list.append(getConfigListEntry("Default Playback Mode:", self.playback_mode_entry))
         self.list.append(getConfigListEntry("Cache Path (FHD playback):", self.cache_path_entry))
         self.list.append(getConfigListEntry("Auto-delete cache:", self.auto_delete_entry))
@@ -230,6 +214,13 @@ class SettingsScreen(Screen, ConfigListScreen):
             default="no"
         )
         self.list.append(getConfigListEntry("Manual Update yt-dlp:", self.update_ytdlp_entry))
+
+        # --- NOVO: Clear Cache ---
+        self.clear_cache_entry = ConfigSelection(
+            choices=[("no", "No"), ("yes", "Yes - clear now")],
+            default="no"
+        )
+        self.list.append(getConfigListEntry("Clear Cache (thumbs & HLS):", self.clear_cache_entry))
 
         ConfigListScreen.__init__(self, self.list, session=self.session)
 
@@ -332,6 +323,49 @@ class SettingsScreen(Screen, ConfigListScreen):
         else:
             self.session.open(MessageBox, f"Update failed:\n{message}", MessageBox.TYPE_ERROR)
 
+    def confirm_clear_cache(self):
+        """Pita korisnika da li je siguran pre brisanja keša."""
+        msg = "This will delete all cached thumbnails and HLS links.\n\nDo you want to continue?"
+        self.session.openWithCallback(self.do_clear_cache, MessageBox, msg, MessageBox.TYPE_YESNO)
+
+    def do_clear_cache(self, answer):
+        """Briše keš foldere i fajlove."""
+        if not answer:
+            return
+
+        deleted_count = 0
+        try:
+            # Obriši thumbnails folder
+            thumb_dir = "/tmp/ciefp_thumbs/"
+            if os.path.exists(thumb_dir):
+                for f in os.listdir(thumb_dir):
+                    try:
+                        os.remove(os.path.join(thumb_dir, f))
+                        deleted_count += 1
+                    except:
+                        pass
+
+            # Obriši HLS cache fajl
+            hls_cache = "/tmp/ciefp_yt_cache.json"
+            if os.path.exists(hls_cache):
+                os.remove(hls_cache)
+                deleted_count += 1
+
+            # Obriši MPD fajlove (ako ih je bilo)
+            cache_path = self.settings.get('cache_path', '/tmp/')
+            if os.path.exists(cache_path):
+                for f in os.listdir(cache_path):
+                    if f.endswith('.mpd'):
+                        try:
+                            os.remove(os.path.join(cache_path, f))
+                            deleted_count += 1
+                        except:
+                            pass
+
+            self.session.open(MessageBox, f"Cache cleared! ({deleted_count} items removed)", MessageBox.TYPE_INFO)
+        except Exception as e:
+            self.session.open(MessageBox, f"Error clearing cache:\n{str(e)}", MessageBox.TYPE_ERROR)
+
     def delete_all_playlists(self):
         """Briše sve plejliste iz PLAYLISTS_DIR"""
         if not os.path.exists(PLAYLISTS_DIR):
@@ -409,15 +443,26 @@ class SettingsScreen(Screen, ConfigListScreen):
                 self.session.open(MessageBox, f"Error deleting: {str(e)}", MessageBox.TYPE_ERROR)
 
     def save(self):
-        # Ako je korisnik izabrao update yt-dlp - pokreni update
+        # --- NOVO: Provera za Clear Cache ---
+        if self.clear_cache_entry.value == "yes":
+            self.clear_cache_entry.value = "no"
+            try:
+                self["config"].invalidate(self.clear_cache_entry)
+            except:
+                pass
+            self.confirm_clear_cache()
+            return
+        # ------------------------------------
+
+        # Provera za update yt-dlp
         if self.update_ytdlp_entry.value == "yes":
-            self.update_ytdlp_entry.value = "no"  # resetuj da ne ostane zaglavljeno
+            self.update_ytdlp_entry.value = "no"
             try:
                 self["config"].invalidate(self.update_ytdlp_entry)
             except:
                 pass
             self.update_ytdlp()
-            return  # NE zatvaraj settings, update ima svoj callback
+            return
 
         print(f"[CiefpYouTube] Saving player_type: {self.player_entry.value}")
         self.settings['player_type'] = self.player_entry.value
@@ -429,7 +474,6 @@ class SettingsScreen(Screen, ConfigListScreen):
         self.settings['mini_skin_opacity'] = self.mini_opacity_entry.value
         self.settings['player_type'] = new_player
         self.settings['playback_mode'] = self.playback_mode_entry.value
-        self.settings['webcam_timeout'] = self.webcam_timeout_entry.value
         self.settings['playback_mode'] = self.playback_mode_entry.value
         self.settings['cache_path'] = self.cache_path_entry.value
         self.settings['auto_delete_cache'] = self.auto_delete_entry.value
@@ -672,17 +716,6 @@ class CiefpYouTubeMainMenu(Screen):
         self.list.append(("─" * 40, "separator"))
         self.list.append(("⚙️ Edit User Channels", "edit_channels"))
         self.list.append(("🗑️ Delete Playlists", "delete_playlists"))
-
-        # Separator pa WebCam i Broken Log
-        self.list.append(("─" * 40, "separator"))
-        self.list.append(("🎥 WebCam Prenj (from bouquet)", "webcam_prenj"))
-
-        # Dodaj verziju buketa kao posebnu liniju
-        bouquet_version = self.get_bouquet_version()
-        if bouquet_version:
-            version_display = f"📋 {bouquet_version}"
-            self.list.append((version_display, "webcam_version"))
-
         self.list.append(("⚠️ Broken Links Log", "broken_log"))
 
         # Zatim separator i ostale kategorije
@@ -778,157 +811,6 @@ class CiefpYouTubeMainMenu(Screen):
                 return []
 
         return []
-
-    def get_bouquet_version(self):
-        """Čita verziju buketa iz #NAME linije za prikaz u meniju"""
-        bouquet_path = "/etc/enigma2/userbouquet.web_cam____prenj___.tv"
-
-        if not os.path.exists(bouquet_path):
-            return "No Userbouquet"
-
-        try:
-            with open(bouquet_path, 'r', encoding='utf-8', errors='ignore') as f:
-                for line in f:
-                    if line.strip().startswith('#NAME'):
-                        version_text = line.replace('#NAME ', '').strip()
-                        # Skrati ako je predugo za prikaz u meniju (max 60 karaktera)
-                        if len(version_text) > 100:
-                            version_text = version_text[:98] + "..."
-                        return version_text
-        except Exception as e:
-            print(f"[CiefpYouTube] Error reading bouquet version: {e}")
-
-        return "Unknown version"
-
-    def load_webcam_bouquet(self):
-        """Parsira userbouquet i vadi YouTube linkove, vraća (urls, version)"""
-        bouquet_path = "/etc/enigma2/userbouquet.web_cam____prenj___.tv"
-        youtube_urls = []
-        bouquet_version = "WebCam Prenj"  # Default ako nema verzije
-
-        if not os.path.exists(bouquet_path):
-            msg = _("Userbouquet does not exist!") + "\n\n" + \
-                  _("Use the WebCamE2PrenjSF plugin to download or refresh the userbouquet.") + "\n\n" + \
-                  _("Path: /etc/enigma2/userbouquet.web_cam____prenj___.tv")
-            self.session.open(MessageBox, msg, MessageBox.TYPE_INFO)
-            return [], ""
-
-        try:
-            with open(bouquet_path, 'r', encoding='utf-8', errors='ignore') as f:
-                lines = f.readlines()
-
-            # Prvo pročitaj #NAME liniju za verziju
-            # U load_webcam_bouquet
-            for line in lines:
-                if line.strip().startswith('#NAME'):
-                    name_line = line.strip()
-                    # Ukloni '#NAME ' i zadrži sve ostalo
-                    version_text = name_line.replace('#NAME ', '').strip()
-                    bouquet_version = version_text
-                    print(f"[CiefpYouTube] Bouquet version FULL: '{bouquet_version}'")
-                    break
-
-            # ... ostatak koda za parsiranje linkova (isti kao prije) ...
-            for i, line in enumerate(lines):
-                line = line.strip()
-
-                if line.startswith('#SERVICE') and ('YT-DLP' in line or 'yt-dlp' in line.lower()):
-                    parts = line.split(':')
-                    if len(parts) >= 10:
-                        url_part = parts[-1]
-
-                        if 'YT-DLP%3a//' in url_part:
-                            url = url_part.replace('YT-DLP%3a//', '')
-                        elif 'YT-DLP://' in url_part:
-                            url = url_part.replace('YT-DLP://', '')
-                        elif 'yt-dlp%3a//' in url_part.lower():
-                            url = url_part.lower().replace('yt-dlp%3a//', '')
-                        else:
-                            url = url_part
-
-                        url = urllib.parse.unquote(url)
-
-                        if 'youtube.com/watch' in url or 'youtu.be/' in url:
-                            title = "YouTube Stream"
-                            if i + 1 < len(lines):
-                                next_line = lines[i + 1].strip()
-                                if next_line.startswith('#DESCRIPTION'):
-                                    title = next_line.replace('#DESCRIPTION', '').strip()
-                                    title = title.split('\\c00')[0].strip()
-                                    if title.endswith('@'):
-                                        title = title[:-1].strip()
-
-                            youtube_urls.append({
-                                'title': f"🎥 {title}",
-                                'url': url,
-                                'author': 'WebCam'
-                            })
-                            print(f"[CiefpYouTube] Found: {title} -> {url}")
-
-            # Ako nismo našli ništa, probaj drugi metod
-            if not youtube_urls:
-                for line in lines:
-                    line = line.strip()
-                    if 'youtube.com' in line or 'youtu.be' in line:
-                        import re
-                        urls = re.findall(r'(https?://[^\s]+)', line)
-                        for url in urls:
-                            url = urllib.parse.unquote(url)
-                            if 'youtube.com/watch' in url or 'youtu.be/' in url:
-                                youtube_urls.append({
-                                    'title': 'YouTube Stream',
-                                    'url': url,
-                                    'author': 'WebCam'
-                                })
-
-        except Exception as e:
-            print(f"[CiefpYouTube] Error parsing bouquet: {e}")
-            import traceback
-            traceback.print_exc()
-            self.session.open(MessageBox, f"Error parsing bouquet:\n{str(e)}", MessageBox.TYPE_ERROR)
-            return [], ""
-
-        print(f"[CiefpYouTube] Total YouTube URLs found: {len(youtube_urls)}")
-        return youtube_urls, bouquet_version
-
-    def load_webcam_playlist(self, source_type):
-        """Učitava webcam buket i kreira playlistu"""
-        print("[CiefpYouTube] ========================================")
-        print("[CiefpYouTube] load_webcam_playlist CALLED")
-        print(f"[CiefpYouTube] source_type={source_type}")
-        print("[CiefpYouTube] ========================================")
-
-        self["status"].setText("Loading WebCam Prenj bouquet...")
-
-        # Učitaj YouTube linkove i verziju iz buketa
-        youtube_urls, bouquet_version = self.load_webcam_bouquet()
-
-        if not youtube_urls:
-            self.session.open(MessageBox, "No YouTube streams found in WebCam Prenj bouquet!", MessageBox.TYPE_ERROR)
-            return
-
-        print(
-            f"[CiefpYouTube] load_webcam_playlist: calling CiefpShortsPlayer with webcam_mode=True, {len(youtube_urls)} videos, version={bouquet_version}")
-
-        # Ako ima linkova, direktno otvori plejer sa webcam_mode=True i verzijom
-        self.session.open(CiefpShortsPlayer, youtube_urls, webcam_mode=True, bouquet_version=bouquet_version)
-
-        # Takođe sačuvaj kao JSON za kasnije korišćenje (sa verzijom)
-        try:
-            playlist_dir = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/playlists/"
-            if not os.path.exists(playlist_dir):
-                os.makedirs(playlist_dir)
-
-            playlist_file = os.path.join(playlist_dir, "webcam_prenj.json")
-            with open(playlist_file, 'w') as f:
-                json.dump({
-                    "playlist_name": "WebCam Prenj",
-                    "bouquet_version": bouquet_version,
-                    "videos": youtube_urls
-                }, f, indent=2)
-            print(f"[CiefpYouTube] Saved webcam playlist to {playlist_file}")
-        except Exception as e:
-            print(f"[CiefpYouTube] Error saving playlist: {e}")
 
     def show_broken_links_log(self):
         """Prikazuje log neaktivnih linkova sa skrolovanjem"""
@@ -1144,9 +1026,6 @@ class CiefpYouTubeMainMenu(Screen):
 
             if source_type == "separator":
                 return
-            elif source_type == "webcam_version":
-                # Ovo je samo informativna linija, ne radi ništa
-                return
             elif source_type == "search":
                 self.openSearch()
             elif source_type == "user_channels":
@@ -1157,9 +1036,6 @@ class CiefpYouTubeMainMenu(Screen):
                 self.delete_playlists_menu()
             elif source_type == "live_channels":
                 self.showLiveChannels()
-            elif source_type == "webcam_prenj":
-                print("[CiefpYouTube] selectOption: calling load_webcam_playlist")  # DODAJ OVO
-                self.load_webcam_playlist(source_type)
             elif source_type == "broken_log":
                 self.show_broken_links_log()
             elif source_type == "download_manager":
@@ -1289,15 +1165,12 @@ class CiefpYouTubeMainMenu(Screen):
         self.user_channels = self.loadUserChannels()
         self.live_channels = self.loadLiveChannels()
 
-        # Učitaj verziju buketa
-        bouquet_version = self.get_bouquet_version()
-
         new_list = [
             ("🔍 Search YouTube", "search"),
             ("─" * 40, "separator"),
             ("📂 Latest playlist (Quick open)", "saved_playlist"),
             ("─" * 40, "separator"),
-            ("📥 Download Manager (from playlists)", "download_manager"),  # DODAJTE OVO
+            ("📥 Download Manager (from playlists)", "download_manager"),
             ("🎬 YouTube Shorts", "yt_shorts"),
             ("🎵 YouTube Music", "yt_music"),
             ("🎥 YouTube Trailers", "yt_trailers"),
@@ -1340,16 +1213,7 @@ class CiefpYouTubeMainMenu(Screen):
             ("🚗 Car Reviews", "yt_cars"),
             ("✈️ Travel Vlogs", "yt_travel"),
             ("🐶 Animals & Pets", "yt_animals"),
-
-            ("─" * 40, "separator"),
-
-            ("🎥 WebCam Prenj (from bouquet)", "webcam_prenj"),
         ]
-
-        # Dodaj verziju buketa kao posebnu liniju
-        if bouquet_version:
-            version_display = f"📋 {bouquet_version}"
-            new_list.append((version_display, "webcam_version"))
 
         new_list.append(("⚠️ Broken Links Log", "broken_log"))
 
@@ -1376,47 +1240,13 @@ class CiefpYouTubeMainMenu(Screen):
                     playlist_name = data.get("playlist_name", "")
                     bouquet_version = data.get("bouquet_version", "")
 
-                if playlist:
-                    # UKLONI specijalni tretman za WebCam - sve ide u CiefpShortsPlayer
-                    # WebCam playlisti proslijedi bouquet_version ako postoji
-                    if playlist_name == "WebCam Prenj" and bouquet_version:
-                        # Sačuvaj verziju u playlisti da je CiefpShortsPlayer može koristiti
-                        for video in playlist:
-                            video['bouquet_version'] = bouquet_version
 
-                    # SVI JSON fajlovi (i WebCam i ostali) idu u CiefpShortsPlayer
-                    self.session.open(CiefpShortsPlayer, playlist)
+                    # Prosljeđujemo playlist_name u CiefpShortsPlayer
+                    self.session.open(CiefpShortsPlayer, playlist, playlist_title=playlist_name)
 
             except Exception as e:
                 print(f"[CiefpYouTube] Error opening selected list: {e}")
                 self.session.open(MessageBox, f"Error opening playlist: {str(e)}", MessageBox.TYPE_ERROR)
-
-    def webcam_playlist_choice(self, choice, playlist, bouquet_version=""):
-        """Callback za izbor načina reprodukcije WebCam liste"""
-        if not choice:
-            return
-        mode = choice[1]
-        if mode == "single":
-            choices = [(video.get('title', 'Unknown'), idx) for idx, video in enumerate(playlist)]
-            self.session.openWithCallback(
-                lambda c: self.play_single_webcam(c, playlist),
-                ChoiceBox,
-                title="Select camera to watch:",
-                list=choices
-            )
-        elif mode == "playlist":
-            self.session.open(CiefpShortsPlayer, playlist, webcam_mode=True, bouquet_version=bouquet_version)
-
-    def play_single_webcam(self, choice, playlist):
-        """Reprodukuje pojedinačnu kameru bez auto-switch"""
-        if not choice:
-            return
-
-        idx = choice[1]
-        single_video = [playlist[idx]]  # Kreiraj listu sa samo jednom kamerom
-
-        # Otvori sa webcam_mode=False da nema auto-switch
-        self.session.open(CiefpShortsPlayer, single_video, webcam_mode=False)
 
     def load_channel_name_mapping(self):
         """Učitava mapiranje URL -> naziv iz user_channels.json"""
@@ -1491,6 +1321,9 @@ class CiefpYouTubeMainMenu(Screen):
     def loadVideos(self, source_type, search_term):
         playlist = self.extractor.get_shorts_list(source_type, search_term)
 
+        # Inicijalizujemo pretty_name da izbegnemo UnboundLocalError
+        pretty_name = search_term if search_term else "YouTube"
+
         if playlist and search_term:
             try:
                 if not os.path.exists(PLAYLISTS_DIR):
@@ -1535,12 +1368,13 @@ class CiefpYouTubeMainMenu(Screen):
                 print(f"[CiefpYouTube] Error saving playlist: {e}")
 
         from twisted.internet import reactor
-        reactor.callFromThread(self.videosLoaded, playlist)
+        # Prosleđujemo i naziv liste (pretty_name) u videosLoaded
+        reactor.callFromThread(self.videosLoaded, playlist, pretty_name)
 
-    def videosLoaded(self, playlist):
+    def videosLoaded(self, playlist, playlist_title=""):
         self["status"].setText("")
         if playlist:
-            self.session.open(CiefpShortsPlayer, playlist)
+            self.session.open(CiefpShortsPlayer, playlist, playlist_title=playlist_title)
         else:
             self.session.open(MessageBox, "No videos found!\nCheck your internet connection.", MessageBox.TYPE_ERROR)
 

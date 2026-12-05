@@ -6,6 +6,7 @@ from Components.MenuList import MenuList
 from Components.ProgressBar import ProgressBar
 from Screens.ChoiceBox import ChoiceBox
 from enigma import eServiceReference, eTimer
+from enigma import ePicLoad
 import subprocess
 import datetime
 import os
@@ -13,11 +14,14 @@ import time
 import threading
 import json
 from Components.config import ConfigSelection, getConfigListEntry
+import urllib.request
+import hashlib
 
 SETTINGS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/settings.json"
 BROKEN_LINKS_LOG = "/tmp/ciefp_youtube_broken_links.log"
 YT_CACHE_FILE = "/tmp/ciefp_yt_cache.json"
 CACHE_TTL = 5 * 3600
+THUMB_CACHE_DIR = "/tmp/ciefp_thumbs/"
 
 
 def _load_cache():
@@ -146,6 +150,36 @@ def log_broken_link(url, title, error_msg=""):
         pass
 
 
+def download_thumbnail(url, video_id):
+    """Preuzima sličicu na lokalni disk i vraća putanju."""
+    if not url:
+        return None
+
+    try:
+        if not os.path.exists(THUMB_CACHE_DIR):
+            os.makedirs(THUMB_CACHE_DIR)
+
+        # Napravi sigurno ime fajla
+        filename = hashlib.md5(video_id.encode()).hexdigest() + ".jpg"
+        filepath = os.path.join(THUMB_CACHE_DIR, filename)
+
+        # Ako već postoji, ne skidaj ponovo
+        if os.path.exists(filepath):
+            return filepath
+
+        # Preuzmi
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=10) as response:
+            data = response.read()
+
+        with open(filepath, 'wb') as f:
+            f.write(data)
+
+        return filepath
+    except Exception as e:
+        print(f"[CiefpYouTube] Thumb download failed: {e}")
+        return None
+
 def extract_with_ytdlp(url):
     """
     Ekstrahuje direktni stream URL koristeći yt-dlp subprocess.
@@ -188,6 +222,162 @@ def extract_with_ytdlp(url):
     except Exception as e:
         return None, str(e)[:200]
 
+def extract_hls_url(url, quality="720"):
+    """
+    Ekstrahuje HLS manifest URL preko yt-dlp -g.
+    Vraća (hls_url, error_msg).
+    HLS (.m3u8) rade i u exteplayer3 i u GStreamer-u.
+    """
+    if quality == "2160":
+        fmt = "best[height<=2160][ext=mp4]/best[height<=2160]/best"
+    elif quality == "1080":
+        fmt = "best[height<=1080][ext=mp4]/best[height<=1080]/best"
+    elif quality == "720":
+        fmt = "best[height<=720][ext=mp4]/best[height<=720]/best"
+    else:
+        fmt = "best[height<=480]/best"
+
+    cookies_path = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/cookies.txt"
+
+    attempts = []
+    if os.path.exists(cookies_path):
+        attempts.append([
+            'yt-dlp', '-g', '-f', fmt,
+            '--extractor-args', 'youtube:skip=dash',
+            '--cookies', cookies_path,
+            '--no-warnings', '--no-check-formats',
+            '--js-runtimes', 'node', url
+        ])
+
+    attempts.append([
+        'yt-dlp', '-g', '-f', fmt,
+        '--extractor-args', 'youtube:skip=dash;player_client=tv_embedded,web_embedded',
+        '--no-warnings', '--no-check-formats',
+        '--js-runtimes', 'node', url
+    ])
+
+    attempts.append([
+        'yt-dlp', '-g', '-f', fmt,
+        '--extractor-args', 'youtube:skip=dash;player_client=android',
+        '--no-warnings', '--no-check-formats',
+        '--js-runtimes', 'node', url
+    ])
+
+    last_err = None
+    for cmd in attempts:
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            if result.returncode == 0 and result.stdout.strip():
+                lines = [u.strip() for u in result.stdout.strip().split('\n') if u.strip().startswith('http')]
+                if lines:
+                    return lines[0], None
+            last_err = (result.stderr or "empty output")[:200]
+        except subprocess.TimeoutExpired:
+            last_err = "timeout (>60s)"
+        except Exception as e:
+            last_err = str(e)[:200]
+
+    return None, last_err
+
+def create_mpd_file(video_url, audio_url, video_title=None, output_dir=None):
+    """
+    Pravi MPEG-DASH .mpd fajl koji GStreamer može da pušti.
+    Ako je audio_url None, koristi single-stream (video već ima audio).
+    """
+    import uuid
+    import re
+    if not output_dir:
+        output_dir = "/tmp"
+
+    try:
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+    except:
+        output_dir = "/tmp"
+
+    if video_title:
+        safe = re.sub(r'[^\w\s-]', '', video_title)[:60].strip()
+        safe = re.sub(r'\s+', '_', safe)
+        if not safe:
+            safe = uuid.uuid4().hex[:8]
+        output_path = os.path.join(output_dir, f"{safe}.mpd")
+    else:
+        output_path = os.path.join(output_dir, f"ciefp_yt_{uuid.uuid4().hex[:8]}.mpd")
+
+    if audio_url:
+        mpd_content = f'''<?xml version="1.0" encoding="UTF-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"
+     type="static"
+     minBufferTime="PT2S"
+     profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+  <Period id="0" start="PT0S">
+    <AdaptationSet id="0" contentType="video" mimeType="video/mp4" segmentAlignment="true" startWithSAP="1">
+      <Representation id="0" bandwidth="2000000" codecs="avc1.4d401f" width="1280" height="720">
+        <BaseURL>{video_url}</BaseURL>
+        <SegmentBase indexRange="0-0">
+          <Initialization range="0-0"/>
+        </SegmentBase>
+      </Representation>
+    </AdaptationSet>
+    <AdaptationSet id="1" contentType="audio" mimeType="audio/mp4" segmentAlignment="true" startWithSAP="1">
+      <Representation id="1" bandwidth="128000" codecs="mp4a.40.2">
+        <BaseURL>{audio_url}</BaseURL>
+        <SegmentBase indexRange="0-0">
+          <Initialization range="0-0"/>
+        </SegmentBase>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>'''
+    else:
+        mpd_content = f'''<?xml version="1.0" encoding="UTF-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"
+     type="static"
+     minBufferTime="PT2S"
+     profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+  <Period id="0" start="PT0S">
+    <AdaptationSet id="0" contentType="video" mimeType="video/mp4" segmentAlignment="true" startWithSAP="1">
+      <Representation id="0" bandwidth="1000000" codecs="avc1.4d401f" width="1280" height="720">
+        <BaseURL>{video_url}</BaseURL>
+        <SegmentBase indexRange="0-0">
+          <Initialization range="0-0"/>
+        </SegmentBase>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>'''
+
+    try:
+        with open(output_path, 'w') as f:
+            f.write(mpd_content)
+        return output_path
+    except Exception as e:
+        print(f"[CiefpYouTube] Error writing MPD: {e}")
+        return None
+
+def play_mpd_file(session, mpd_path, title):
+    """Pusti .mpd fajl preko GStreamer-a (4097). Exteplayer3 ne podržava MPD."""
+    try:
+        # UVEK 4097 za MPD - exteplayer3 ne može da pušti MPD manifest
+        ref = eServiceReference(4097, 0, mpd_path)
+        ref.setName(title)
+        session.nav.playService(ref)
+        print(f"[CiefpYouTube] Playing MPD via GStreamer (4097): {mpd_path}")
+        return True
+    except Exception as e:
+        print(f"[CiefpYouTube] Error playing MPD: {e}")
+        return False
+
+def get_cache_path():
+    """Vraća cache path iz settings."""
+    try:
+        if os.path.exists(SETTINGS_FILE):
+            with open(SETTINGS_FILE, 'r') as f:
+                data = json.load(f)
+                return data.get('cache_path', '/tmp/')
+    except:
+        pass
+    return '/tmp/'
 
 # ============================================================
 # CACHE MANAGER (singleton) - za auto-delete skinutih fajlova
@@ -333,63 +523,146 @@ class CiefpShortsPlayer(Screen):
     skin = """
         <screen position="center,center" size="1920,1080" title="CiefpYouTube Player" backgroundColor="#660033" flags="wfNoBorder">
             <eLabel position="0,0" size="1920,100" backgroundColor="#1a1a1a" zPosition="-1" />
-            <eLabel text="..:: CiefpYouTube Browser ::.." position="60,25" size="600,50" font="Regular;40" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" />
-            <widget name="menu" position="60,150" size="1800,800" scrollbarMode="showOnDemand" itemHeight="50" font="Regular;28" foregroundColor="#ffffff" backgroundColor="#2a2a2a" transparent="0" />
+            <!-- Dinamički naslov plejliste -->
+            <widget name="playlist_title" position="60,25" size="1800,50" font="Regular;40" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" />
+
+            <widget source="list" render="Listbox" position="60,150" size="1800,800" scrollbarMode="showOnDemand" zPosition="2">
+                <convert type="TemplatedMultiContent">
+                    {
+                        "template": [
+                            MultiContentEntryPixmapAlphaTest(pos=(0,0), size=(160,90), png=2),
+                            MultiContentEntryText(pos=(180,5), size=(1200,40), font=0, text=0),
+                            MultiContentEntryText(pos=(180,45), size=(1200,30), font=1, text=1),
+                            MultiContentEntryText(pos=(1600,5), size=(200,40), font=0, text=3, flags=RT_HALIGN_RIGHT)
+                        ],
+                        "fonts": [gFont("Regular",28), gFont("Regular",22)],
+                        "itemHeight": 100
+                    }
+                </convert>
+            </widget>
+
             <widget name="status" position="60,970" size="1800,40" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
             <widget name="controls" position="60,1020" size="1800,40" font="Regular;20" foregroundColor="#03fc1c" backgroundColor="#660033" transparent="1" />
         </screen>
     """
 
-    def __init__(self, session, playlist, webcam_mode=False, bouquet_version=""):
+    def __init__(self, session, playlist, webcam_mode=False, bouquet_version="", playlist_title=""):
         Screen.__init__(self, session)
         self.session = session
         self.playlist = playlist
         self.index = 0
-        self.webcam_mode = webcam_mode
-        self.bouquet_version = bouquet_version
+        self.playlist_title = playlist_title
 
-        if not self.webcam_mode and not self.bouquet_version:
-            for video in playlist:
-                if 'bouquet_version' in video:
-                    self.bouquet_version = video.get('bouquet_version', '')
-                    if self.bouquet_version:
-                        self.webcam_mode = True
-                        break
+        # Postavi dinamički naslov
+        if self.playlist_title:
+            display_title = f"..:: {self.playlist_title} ::.."
+        else:
+            display_title = "..:: CiefpYouTube Browser ::.."
+
+        self["playlist_title"] = Label(display_title)
+
 
         self["status"] = Label("")
         self["controls"] = Label("▲/▼ Select | OK Options | EXIT Back")
-        self.menu_list = []
-        self["menu"] = MenuList(self.menu_list)
+
+        from Components.Sources.List import List
+        self["list"] = List([])
+
+        # Čuvamo reference na ePicLoad objekte da ih GC ne obriše
+        self.picloads = {}
 
         self["actions"] = ActionMap(["SetupActions", "DirectionActions"], {
             "cancel": self.close,
             "ok": self.okClicked,
-            "down": self["menu"].down,
-            "up": self["menu"].up
+            "down": self["list"].down,
+            "up": self["list"].up
         }, -1)
 
         self.populateMenu()
 
     def populateMenu(self):
-        for video in self.playlist:
-            self.menu_list.append(video.get('title', 'Unknown Video'))
-        self["menu"].setList(self.menu_list)
+        # Inicijalno prikazujemo listu bez slika (None)
+        self.menu_items = []
+        for i, video in enumerate(self.playlist):
+            title = video.get('title', 'Unknown Video')
+            author = video.get('author', 'Unknown')
+            duration = video.get('duration', '')
+
+            self.menu_items.append((
+                title,  # 0
+                author,  # 1
+                None,  # 2 - nema slike za sada
+                duration,  # 3
+                video  # 4
+            ))
+
+        self["list"].list = self.menu_items
+
+        # Pokreni učitavanje slika u pozadini
+        threading.Thread(target=self._load_thumbnails_bg, daemon=True).start()
+
+    def _load_thumbnails_bg(self):
+        """Učitava i skalira slike u pozadini, pa osvežava listu."""
+        from twisted.internet import reactor
+
+        for i, video in enumerate(self.playlist):
+            thumb_url = video.get('thumbnail', '')
+            if not thumb_url:
+                continue
+
+            video_id = video.get('url', str(i))
+            # Preuzmi ako već nije preuzeto
+            local_path = download_thumbnail(thumb_url, video_id)
+            if not local_path:
+                continue
+
+            # Učitaj i skaliraj sliku koristeći ePicLoad
+            try:
+                picload = ePicLoad()
+                # Sačuvaj referencu da GC ne obriše objekat
+                self.picloads[i] = picload
+                picload.setPara((160, 90, 1, 1, False, 1, "#00000000"))
+
+                def callback(picInfo=None, idx=i, pl=picload):
+                    if picInfo is not None:
+                        ptr = pl.getData()
+                        if ptr:
+                            reactor.callFromThread(self._update_thumb, idx, ptr)
+
+                picload.PictureData.get().append(callback)
+                picload.startDecode(local_path)
+            except Exception as e:
+                print(f"[CiefpYouTube] ePicLoad error: {e}")
+
+    def _update_thumb(self, index, pic_ptr):
+        """Ažurira sliku u listi nakon skaliranja."""
+        try:
+            if index < len(self.menu_items):
+                item = self.menu_items[index]
+                new_item = (
+                    item[0],
+                    item[1],
+                    pic_ptr,  # ePicLoad pointer
+                    item[3],
+                    item[4]
+                )
+                self.menu_items[index] = new_item
+                self["list"].list = self.menu_items
+        except Exception as e:
+            print(f"[CiefpYouTube] Thumb update error: {e}")
 
     def okClicked(self):
-        self.index = self["menu"].getSelectedIndex()
-        current_video = self.playlist[self.index]
-
-        if self.webcam_mode:
-            # Webcam uvek ide preko ChoiceBox (single/playlist)
-            choices = [
-                ("Play this video only", "single"),
-                ("Play entire playlist in sequence (Mini Skin)", "playlist")
-            ]
-            self.session.openWithCallback(self.webcam_choice_callback, ChoiceBox,
-                                          title="Select playback mode:", list=choices)
+        current = self["list"].getCurrent()
+        if not current:
             return
 
-        # Učitaj default mode iz settings
+        current_video = current[4]
+
+        for i, v in enumerate(self.playlist):
+            if v.get('url') == current_video.get('url'):
+                self.index = i
+                break
+
         try:
             with open(SETTINGS_FILE, 'r') as f:
                 settings = json.load(f)
@@ -397,21 +670,19 @@ class CiefpShortsPlayer(Screen):
         except:
             mode = 'ask'
 
-        # Ako je "ask" - prikaži ChoiceBox
         if mode == 'ask':
             choices = [
-                ("▶ Play 360p (stream, first time ~30s, then instant)", "stream_360"),
+                ("▶ Play Best Video (HLS Stream, first time ~30s)", "stream_360"),
                 ("▶ Play FHD 1080p (download first, ~20s)", "play_1080"),
                 ("▶ Play HD 720p (download first, ~10s)", "play_720"),
-                ("⬇ Download MP4", "download_mp4"),
-                ("⬇ Download MP3", "download_mp3"),
-                ("▶ Play entire playlist (360p stream)", "playlist"),
+                ("⬇ Download MP4 (Best Quality)", "download_mp4"),
+                ("⬇ Download Audio (M4A)", "download_mp3"),
+                ("▶ Play entire playlist (HLS Stream)", "playlist"),
             ]
             self.session.openWithCallback(self.choiceCallback, ChoiceBox,
                                           title="Select playback mode:", list=choices)
             return
 
-        # Inače - direktno primeni izabrani mode
         self._execute_playback_mode(mode, current_video)
 
     def _execute_playback_mode(self, mode, video):
@@ -436,17 +707,6 @@ class CiefpShortsPlayer(Screen):
         else:
             # Fallback - stream 360p
             self.closeAndPlay(video.get('url'), video.get('title', 'Video'))
-
-    def webcam_choice_callback(self, answer):
-        if answer:
-            mode = answer[1]
-            if mode == "single":
-                current_video = self.playlist[self.index]
-                url = current_video.get('url')
-                title = current_video.get('title', 'Video')
-                self.closeAndPlay(url, title)
-            elif mode == "playlist":
-                self.session.open(CiefpWebcamPlaylistPlayer, self.playlist, self.index, self.bouquet_version)
 
     def choiceCallback(self, answer):
         if not answer:
@@ -476,67 +736,49 @@ class CiefpShortsPlayer(Screen):
             self.session.open(CiefpPlaylistPlayer, self.playlist, self.index)
 
     def closeAndPlay(self, orig_url, title):
-        """Pusti stream preko našeg extract_with_ytdlp (u thread-u, sa node).
-        Ne koristi YT-DLP:// protokol jer on blokira glavni thread i koristi quickjs."""
-        # Proveri keš
+        """Pusti stream preko HLS manifesta (exteplayer3 podržava HLS)."""
         cached = get_cached_url(orig_url)
-        if cached:
-            print(f"[CiefpYouTube] Using cached URL for {title[:40]}")
-            self._play_direct_url(cached, title)
+        if cached and cached.startswith("http"):
+            print(f"[CiefpYouTube] Using cached HLS for {title[:40]}")
+            self._play_hls(cached, title)
             return
 
-        # Nema keša - ekstrahuj u thread-u
-        self["status"].setText("Extracting stream URL (please wait)...")
+        self["status"].setText("Extracting stream (please wait)...")
+        quality = load_quality_setting()
 
         def worker():
-            direct, err = extract_with_ytdlp(orig_url)
+            hls_url, err = extract_hls_url(orig_url, quality)
             from twisted.internet import reactor
-            if direct:
-                set_cached_url(orig_url, direct)
-                reactor.callFromThread(self._play_direct_url, direct, title)
+            if hls_url:
+                set_cached_url(orig_url, hls_url)
+                reactor.callFromThread(self._play_hls, hls_url, title)
             else:
-                reactor.callFromThread(self._play_error_short, orig_url, title, err)
+                reactor.callFromThread(self._play_error_short, orig_url, title, err or "no URL")
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _play_direct_url(self, direct_url, title):
-        """Pusti već ekstrahovani direktni URL."""
+    def _play_hls(self, hls_url, title):
+        """Pusti HLS URL direktno preko 4097."""
         try:
-            player_type = get_player_type()
-            print(f"[CiefpYouTube] Playing direct URL - player_type: '{player_type}'")
-
-            if player_type == "movieplayer":
-                from Screens.InfoBar import MoviePlayer
-                ref = eServiceReference(4097, 0, direct_url)
-                ref.setName(title)
-                self.session.openWithCallback(self.close, MoviePlayer, ref)
-            elif player_type == "5001":
-                self.close()
-                time.sleep(0.3)
-                ref = eServiceReference(5001, 0, direct_url)
-                ref.setName(title)
-                self.session.nav.playService(ref)
-            elif player_type == "5002":
-                self.close()
-                time.sleep(0.3)
-                ref = eServiceReference(5002, 0, direct_url)
-                ref.setName(title)
-                self.session.nav.playService(ref)
-            else:  # 4097
-                self.close()
-                time.sleep(0.3)
-                ref = eServiceReference(4097, 0, direct_url)
-                ref.setName(title)
-                self.session.nav.playService(ref)
+            self.close()
+            time.sleep(0.3)
+            ref = eServiceReference(4097, 0, hls_url)
+            ref.setName(title)
+            self.session.nav.playService(ref)
+            print(f"[CiefpYouTube] Playing HLS: {hls_url[:100]}")
         except Exception as e:
-            print(f"[CiefpYouTube] Error in _play_direct_url: {e}")
+            print(f"[CiefpYouTube] Error playing HLS: {e}")
 
     def _play_error_short(self, orig_url, title, err):
         """Fallback ako ekstrakcija ne uspe."""
         print(f"[CiefpYouTube] Extraction failed: {err}")
         log_broken_link(orig_url, title, str(err)[:100])
-        self["status"].setText(f"Error: {str(err)[:50]}")
 
+        # Ako je video zaključan za članove, lepo obavesti korisnika
+        if "members-only" in err or "Join this channel" in err:
+            self["status"].setText("Video is for members only. Skipping...")
+        else:
+            self["status"].setText(f"Error: {str(err)[:100]}")
 
 # ============================================================
 # CIEFP PLAYLIST PLAYER - sekvencijalna reprodukcija playliste
@@ -559,6 +801,7 @@ class CiefpPlaylistPlayer(Screen):
         </screen>
         """
         Screen.__init__(self, session)
+        self.session = session
         self.playlist = playlist
         self.index = start_index
         self.play_count = 0
@@ -616,28 +859,37 @@ class CiefpPlaylistPlayer(Screen):
 
         self["playlist_info"].setText(f"Song: {self.index + 1} of {len(self.playlist)}")
 
-        # Preload SAMO sledeći video
         if self.index + 1 < len(self.playlist):
             self.preload_next(self.playlist, self.index + 1)
 
-        # Provjeri keš za trenutni video
         cached = get_cached_url(url)
-        if cached:
-            self._play_direct(cached, title)
+        if cached and cached.startswith("http"):
+            self._play_hls(cached, title)
             return
 
         self["status"].setText("Extracting...")
 
         def worker():
-            direct, err = extract_with_ytdlp(url)
+            hls_url, err = extract_hls_url(url, load_quality_setting())
             from twisted.internet import reactor
-            if direct:
-                set_cached_url(url, direct)
-                reactor.callFromThread(self._play_direct, direct, title)
+            if hls_url:
+                set_cached_url(url, hls_url)
+                reactor.callFromThread(self._play_hls, hls_url, title)
             else:
-                reactor.callFromThread(self._play_error, url, title, err)
+                reactor.callFromThread(self._play_error, url, title, err or "no URL")
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _play_hls(self, hls_url, title):
+        try:
+            ref = eServiceReference(4097, 0, hls_url)
+            ref.setName(title)
+            self.session.nav.playService(ref)
+            self["status"].setText("")
+            self.playlist_timer.start(1000, False)
+        except Exception as e:
+            print(f"[CiefpYouTube] Play error: {e}")
+            self.showError(str(e)[:30])
 
     def preload_next(self, playlist, next_index):
         """Preload samo sledećeg videa."""
@@ -650,10 +902,10 @@ class CiefpPlaylistPlayer(Screen):
                 return
             if get_cached_url(url):
                 return
-            direct, err = extract_with_ytdlp(url)
-            if direct:
-                set_cached_url(url, direct)
-                print(f"[CiefpYouTube] Preloaded next: {video.get('title', '')[:40]}")
+            hls_url, err = extract_hls_url(url, load_quality_setting())
+            if hls_url:
+                set_cached_url(url, hls_url)
+                print(f"[CiefpYouTube] Preloaded HLS for: {video.get('title', '')[:40]}")
         threading.Thread(target=worker, daemon=True).start()
 
     def _play_direct(self, direct_url, title):
@@ -668,17 +920,10 @@ class CiefpPlaylistPlayer(Screen):
             self.showError(str(e)[:30])
 
     def _play_error(self, orig_url, title, err):
-        print(f"[CiefpYouTube] Extract failed: {err}; using YT-DLP:// fallback")
+        print(f"[CiefpYouTube] Extract failed: {err}")
         log_broken_link(orig_url, title, str(err)[:100])
-        try:
-            yt_service_url = f"YT-DLP://{orig_url}"
-            ref = eServiceReference(4097, 0, yt_service_url)
-            ref.setName(title)
-            self.session.nav.playService(ref)
-            self["status"].setText("")
-            self.playlist_timer.start(1000, False)
-        except Exception as e:
-            self.showError(str(e)[:30])
+        self["status"].setText(f"Error: {str(err)[:40]}. Skipping...")
+        self.nextVideo()
 
     def playlistTimerCallback(self):
         self.play_count += 1
@@ -747,279 +992,6 @@ class CiefpPlaylistPlayer(Screen):
 
     def handleExit(self):
         self.playlist_timer.stop()
-        self.session.nav.stopService()
-        self.close()
-
-
-# ============================================================
-# CIEFP WEBCAM PLAYLIST PLAYER
-# ============================================================
-class CiefpWebcamPlaylistPlayer(Screen):
-    def __init__(self, session, playlist, start_index=0, bouquet_version=""):
-        alpha_hex = get_mini_skin_opacity()
-        self.skin = f"""
-        <screen position="center,0" size="1920,160" title="CiefpYouTube WebCam" backgroundColor="#ff000000" flags="wfNoBorder">
-            <eLabel position="0,0" size="1920,160" backgroundColor="#{alpha_hex}00000e" zPosition="1" />
-            <eLabel text="NOW PLAYING:" position="50,20" size="180,40" font="Regular;22" foregroundColor="#ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" />
-            <widget name="title" position="240,15" size="1630,50" font="Regular;30" foregroundColor="#ffffff" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
-            <eLabel text="NEXT:" position="50,75" size="180,40" font="Regular;20" foregroundColor="#ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" />
-            <widget name="next_title" position="240,72" size="1200,40" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
-            <widget name="playlist_info" position="50,120" size="300,30" font="Regular;22" foregroundColor="#00ffcc" backgroundColor="transparent" transparent="1" zPosition="2" />
-            <widget name="bouquet_version" position="800,20" size="1000,30" font="Regular;24" halign="right" foregroundColor="#ffffff" backgroundColor="transparent" transparent="1" zPosition="2" />
-            <widget name="status" position="900,120" size="500,30" font="Regular;22" halign="right" foregroundColor="#ffcc00" backgroundColor="transparent" transparent="1" zPosition="2" />    
-            <widget name="controls" position="240,120" size="700,30" font="Regular;22" foregroundColor="#03fc1c" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
-            <widget name="time" position="1600,110" size="300,50" font="Regular;36" halign="right" foregroundColor="#ffffff" backgroundColor="transparent" transparent="1" zPosition="2"/>
-        </screen>
-        """
-        Screen.__init__(self, session)
-        self.session = session
-        self.playlist = playlist
-        self.index = start_index
-        self.bouquet_version = bouquet_version
-        self.webcam_timeout = get_webcam_timeout()
-        self.auto_switch_timer = None
-        self.countdown_timer = None
-        self.countdown = 0
-        self.is_paused = False
-        self.is_loading = False
-
-        self["title"] = Label("Loading...")
-        self["next_title"] = Label("")
-        self["status"] = Label("")
-        self["playlist_info"] = Label("")
-        self["controls"] = Label(f"🔴 WEBCAM | Auto-switch: {self.webcam_timeout}s | OK: Pause | ▲/▼: Skip | EXIT: Exit")
-        self["time"] = Label("")
-        version_text = bouquet_version[:100] if len(bouquet_version) > 100 else bouquet_version
-        self["bouquet_version"] = Label(version_text)
-
-        self["actions"] = ActionMap(["SetupActions", "DirectionActions"], {
-            "cancel": self.handleExit,
-            "ok": self.pauseToggle,
-            "down": self.nextVideo,
-            "up": self.prevVideo
-        }, -1)
-
-        self.time_timer = eTimer()
-        self.time_timer.callback.append(self.updateTime)
-        self.time_timer.start(1000)
-
-        self.startExtraction()
-
-    def updateTime(self):
-        try:
-            import time
-            self["time"].setText(time.strftime("%H:%M:%S"))
-        except:
-            pass
-
-    def startExtraction(self):
-        if self.auto_switch_timer:
-            self.auto_switch_timer.stop()
-        if self.countdown_timer:
-            self.countdown_timer.stop()
-
-        if self.index >= len(self.playlist):
-            self["status"].setText("End of playlist reached")
-            self.handleExit()
-            return
-
-        current_video = self.playlist[self.index]
-        url = current_video.get('url')
-        title = current_video.get('title', 'Camera')
-
-        self["title"].setText(f"⏳ Loading: {title}...")
-        self["status"].setText("Loading stream...")
-        self.is_loading = True
-
-        if self.index + 1 < len(self.playlist):
-            self.pending_next_title = self.playlist[self.index + 1].get('title', '')
-        else:
-            self.pending_next_title = self.playlist[0].get('title', '') if self.playlist else ""
-
-        self["playlist_info"].setText(f"Camera: {self.index + 1} of {len(self.playlist)}")
-
-        # Preload sledeće kamere
-        if self.index + 1 < len(self.playlist):
-            self.preload_next(self.playlist, self.index + 1)
-
-        cached = get_cached_url(url)
-        if cached:
-            self._play_direct(cached, title)
-            return
-
-        def worker():
-            direct, err = extract_with_ytdlp(url)
-            from twisted.internet import reactor
-            if direct:
-                set_cached_url(url, direct)
-                reactor.callFromThread(self._play_direct, direct, title)
-            else:
-                reactor.callFromThread(self._play_error, url, title, err)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def preload_next(self, playlist, next_index):
-        """Preload samo sledeće kamere."""
-        def worker():
-            if next_index >= len(playlist):
-                return
-            video = playlist[next_index]
-            url = video.get('url')
-            if not url:
-                return
-            if get_cached_url(url):
-                return
-            direct, err = extract_with_ytdlp(url)
-            if direct:
-                set_cached_url(url, direct)
-                print(f"[CiefpYouTube] Preloaded next cam: {video.get('title', '')[:40]}")
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _play_direct(self, direct_url, title):
-        try:
-            ref = eServiceReference(4097, 0, direct_url)
-            ref.setName(title)
-            self.session.nav.playService(ref)
-
-            self["title"].setText(title)
-            self["next_title"].setText(self.pending_next_title)
-            self["status"].setText("")
-            self.is_loading = False
-
-            self.start_auto_switch_timer()
-        except Exception as e:
-            print(f"[CiefpYouTube] Error: {e}")
-            self.is_loading = False
-            self.showError(str(e)[:30])
-
-    def _play_error(self, orig_url, title, err):
-        print(f"[CiefpYouTube] WebCam extract failed: {err}; YT-DLP:// fallback")
-        log_broken_link(orig_url, title, str(err)[:100])
-        try:
-            yt_service_url = f"YT-DLP://{orig_url}"
-            ref = eServiceReference(4097, 0, yt_service_url)
-            ref.setName(title)
-            self.session.nav.playService(ref)
-            self["title"].setText(title)
-            self["next_title"].setText(self.pending_next_title)
-            self["status"].setText("")
-            self.is_loading = False
-            self.start_auto_switch_timer()
-        except Exception as e:
-            self.is_loading = False
-            self.showError(str(e)[:30])
-
-    def start_auto_switch_timer(self):
-        if self.auto_switch_timer:
-            self.auto_switch_timer.stop()
-        if self.countdown_timer:
-            self.countdown_timer.stop()
-
-        self.countdown = self.webcam_timeout
-        self.countdown_timer = eTimer()
-        try:
-            self.countdown_timer.callback.append(self.update_countdown)
-        except:
-            self.countdown_timer.timeout.connect(self.update_countdown)
-        self.countdown_timer.start(1000)
-
-        self.auto_switch_timer = eTimer()
-        try:
-            self.auto_switch_timer.callback.append(self.auto_switch_callback)
-        except:
-            self.auto_switch_timer.timeout.connect(self.auto_switch_callback)
-        self.auto_switch_timer.start(self.webcam_timeout * 1000, True)
-
-    def update_countdown(self):
-        if self.is_paused or self.is_loading:
-            return
-        if self.countdown > 0:
-            self.countdown -= 1
-            self["status"].setText(f"Next camera in: {self.countdown}s")
-        else:
-            if self.countdown_timer:
-                self.countdown_timer.stop()
-
-    def auto_switch_callback(self):
-        if self.is_paused or self.is_loading:
-            return
-        self.nextVideo()
-
-    def nextVideo(self):
-        if self.is_loading:
-            return
-
-        if self.auto_switch_timer:
-            self.auto_switch_timer.stop()
-        if self.countdown_timer:
-            self.countdown_timer.stop()
-        self.is_paused = False
-
-        if self.index >= len(self.playlist) - 1:
-            self["status"].setText("End of playlist reached")
-            self.handleExit()
-            return
-
-        self.is_loading = True
-        self.index += 1
-        self.startExtraction()
-
-    def prevVideo(self):
-        if self.is_loading:
-            return
-
-        if self.auto_switch_timer:
-            self.auto_switch_timer.stop()
-        if self.countdown_timer:
-            self.countdown_timer.stop()
-        self.is_paused = False
-
-        self.is_loading = True
-
-        if self.index > 0:
-            self.index -= 1
-        else:
-            self.index = len(self.playlist) - 1
-
-        self.startExtraction()
-
-    def pauseToggle(self):
-        try:
-            service = self.session.nav.getCurrentService()
-            if service and hasattr(service, 'pause'):
-                service.pause()
-                self.is_paused = not self.is_paused
-                if self.is_paused:
-                    if self.auto_switch_timer:
-                        self.auto_switch_timer.stop()
-                    if self.countdown_timer:
-                        self.countdown_timer.stop()
-                    self["controls"].setText("🔴 WEBCAM PAUSED | OK: Resume | ▲/▼: Skip | EXIT: Exit")
-                    self["status"].setText("PAUSED")
-                else:
-                    self.start_auto_switch_timer()
-                    self["controls"].setText(
-                        f"🔴 WEBCAM | Auto-switch: {self.webcam_timeout}s | OK: Pause | ▲/▼: Skip | EXIT: Exit")
-        except:
-            pass
-
-    def showError(self, error_msg):
-        if hasattr(self, 'playlist') and self.index < len(self.playlist):
-            current_video = self.playlist[self.index]
-            log_broken_link(
-                current_video.get('url', 'unknown'),
-                current_video.get('title', 'unknown'),
-                error_msg
-            )
-        self["title"].setText(f"Error: {error_msg}. Skipping...")
-        self.is_loading = False
-        self.nextVideo()
-
-    def handleExit(self):
-        if self.auto_switch_timer:
-            self.auto_switch_timer.stop()
-        if self.countdown_timer:
-            self.countdown_timer.stop()
         self.session.nav.stopService()
         self.close()
 
