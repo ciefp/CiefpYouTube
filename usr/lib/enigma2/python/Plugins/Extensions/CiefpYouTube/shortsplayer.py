@@ -149,10 +149,9 @@ def log_broken_link(url, title, error_msg=""):
     except:
         pass
 
-
 def download_thumbnail(url, video_id):
     """Preuzima sličicu na lokalni disk i vraća putanju."""
-    if not url:
+    if not url and not video_id:
         return None
 
     try:
@@ -165,12 +164,37 @@ def download_thumbnail(url, video_id):
 
         # Ako već postoji, ne skidaj ponovo
         if os.path.exists(filepath):
-            return filepath
+            # Proveri da li je fajl ispravan JPEG (ne WebP)
+            try:
+                with open(filepath, 'rb') as f:
+                    header = f.read(4)
+                if header[:2] != b'\xff\xd8':  # JPEG header
+                    os.remove(filepath)
+                else:
+                    return filepath
+            except:
+                pass
+
+        # Forsiraj JPEG format koristeći video ID
+        # video_id je zapravo URL, pa izvuci YouTube ID
+        import re
+        m = re.search(r'(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})', video_id)
+        if m:
+            yt_id = m.group(1)
+            # Koristi hqdefault.jpg koji je uvek JPEG
+            jpeg_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
+        else:
+            jpeg_url = url
 
         # Preuzmi
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        req = urllib.request.Request(jpeg_url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=10) as response:
             data = response.read()
+
+        # Proveri da li je JPEG
+        if data[:2] != b'\xff\xd8':
+            print(f"[CiefpYouTube] Downloaded file is not JPEG, skipping: {video_id[:20]}")
+            return None
 
         with open(filepath, 'wb') as f:
             f.write(data)
@@ -523,17 +547,16 @@ class CiefpShortsPlayer(Screen):
     skin = """
         <screen position="center,center" size="1920,1080" title="CiefpYouTube Player" backgroundColor="#660033" flags="wfNoBorder">
             <eLabel position="0,0" size="1920,100" backgroundColor="#1a1a1a" zPosition="-1" />
-            <!-- Dinamički naslov plejliste -->
             <widget name="playlist_title" position="60,25" size="1800,50" font="Regular;40" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" />
 
             <widget source="list" render="Listbox" position="60,150" size="1800,800" scrollbarMode="showOnDemand" zPosition="2">
                 <convert type="TemplatedMultiContent">
                     {
                         "template": [
-                            MultiContentEntryPixmapAlphaTest(pos=(0,0), size=(160,90), png=2),
+                            MultiContentEntryPixmapAlphaTest(pos=(0,0), size=(160,90), png=2, flags=BT_SCALE),
                             MultiContentEntryText(pos=(180,5), size=(1200,40), font=0, text=0),
                             MultiContentEntryText(pos=(180,45), size=(1200,30), font=1, text=1),
-                            MultiContentEntryText(pos=(1600,5), size=(200,40), font=0, text=3, flags=RT_HALIGN_RIGHT)
+                            MultiContentEntryText(pos=(1550,5), size=(200,40), font=0, text=3, flags=RT_HALIGN_RIGHT)
                         ],
                         "fonts": [gFont("Regular",28), gFont("Regular",22)],
                         "itemHeight": 100
@@ -545,7 +568,6 @@ class CiefpShortsPlayer(Screen):
             <widget name="controls" position="60,1020" size="1800,40" font="Regular;20" foregroundColor="#03fc1c" backgroundColor="#660033" transparent="1" />
         </screen>
     """
-
     def __init__(self, session, playlist, webcam_mode=False, bouquet_version="", playlist_title=""):
         Screen.__init__(self, session)
         self.session = session
@@ -602,8 +624,9 @@ class CiefpShortsPlayer(Screen):
         threading.Thread(target=self._load_thumbnails_bg, daemon=True).start()
 
     def _load_thumbnails_bg(self):
-        """Učitava i skalira slike u pozadini, pa osvežava listu."""
+        """Učitava slike u pozadini koristeći LoadPixmap (radi na svim imidžima)."""
         from twisted.internet import reactor
+        from Tools.LoadPixmap import LoadPixmap
 
         for i, video in enumerate(self.playlist):
             thumb_url = video.get('thumbnail', '')
@@ -616,33 +639,23 @@ class CiefpShortsPlayer(Screen):
             if not local_path:
                 continue
 
-            # Učitaj i skaliraj sliku koristeći ePicLoad
             try:
-                picload = ePicLoad()
-                # Sačuvaj referencu da GC ne obriše objekat
-                self.picloads[i] = picload
-                picload.setPara((160, 90, 1, 1, False, 1, "#00000000"))
-
-                def callback(picInfo=None, idx=i, pl=picload):
-                    if picInfo is not None:
-                        ptr = pl.getData()
-                        if ptr:
-                            reactor.callFromThread(self._update_thumb, idx, ptr)
-
-                picload.PictureData.get().append(callback)
-                picload.startDecode(local_path)
+                # Učitaj sliku kao Pixmap
+                pixmap = LoadPixmap(local_path)
+                if pixmap:
+                    reactor.callFromThread(self._update_thumb, i, pixmap)
             except Exception as e:
-                print(f"[CiefpYouTube] ePicLoad error: {e}")
+                print(f"[CiefpYouTube] LoadPixmap error: {e}")
 
-    def _update_thumb(self, index, pic_ptr):
-        """Ažurira sliku u listi nakon skaliranja."""
+    def _update_thumb(self, index, pixmap):
+        """Ažurira sliku u listi nakon učitavanja."""
         try:
             if index < len(self.menu_items):
                 item = self.menu_items[index]
                 new_item = (
                     item[0],
                     item[1],
-                    pic_ptr,  # ePicLoad pointer
+                    pixmap,
                     item[3],
                     item[4]
                 )

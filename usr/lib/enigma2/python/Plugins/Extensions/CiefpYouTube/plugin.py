@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.5"
+PLUGIN_VERSION = "2.6"
 USER_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/user_channels.json"
 LIVE_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/live_channels.json"
 PLAYLISTS_DIR = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/playlists/"
@@ -966,19 +966,28 @@ class CiefpYouTubeMainMenu(Screen):
 
     YouTube Video Browser for Enigma2
 
-    Features:
+    ✨ NEW in v2.5:
+    • HLS Stream playback (instant start, FHD quality)
+    • Thumbnail previews (images in the video list)
+    • Video duration and channel name in the list
+    • Dynamic playlist titles (shows search term or playlist name)
+    • Manual "Clear Cache" option in Settings
+    • YouTube Live streams support
+    • Improved error handling (members-only videos, bot detection)
+
+    Main Features:
     • Search YouTube videos
-    • Shorts, Music, Trailers, News, Gaming
+    • Shorts, Music, Trailers, News, Gaming, Trending
     • Live streams, Podcasts
     • User channels (save your favorites)
     • Live channels (save your favorites)
-    • Creating a playlist
+    • Creating and saving playlists
     • Configurable max results
 
     Player types:
-    • GStreamer - default, works with all
-    • DVB Player - original Enigma2 player
-    • Exteplayer3 - requires ServiceApp
+    • GStreamer (4097) - default, works with all
+    • DVB Player (5002) - original Enigma2 player
+    • Exteplayer3 (5001) - requires ServiceApp
     • MoviePlayer - SINGLE PLAY ONLY (full controls)
 
     Created by Ciefp
