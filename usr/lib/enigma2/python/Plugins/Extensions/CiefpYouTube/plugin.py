@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.7"
+PLUGIN_VERSION = "2.8"
 # === UPDATE SYSTEM CONSTANTS ===
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/version.txt"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/installer.sh"
@@ -1232,21 +1232,18 @@ class CiefpYouTubeMainMenu(Screen):
                 max_results=int(self.settings.get('max_results', '30'))
             )
             self["status"].setText(f"Settings updated! Quality: {self.settings.get('quality', '1080')}p, Max: {self.settings.get('max_results', '30')}")
-            # self["info"].setText(...)  <-- OBRISATI
 
     def showAbout(self):
         about_text = f"""CiefpYouTube v{PLUGIN_VERSION}
-
-    YouTube Video Browser for Enigma2
-
-    ✨ NEW in v2.5:
-    • HLS Stream playback (instant start, FHD quality)
-    • Thumbnail previews (images in the video list)
-    • Video duration and channel name in the list
-    • Dynamic playlist titles (shows search term or playlist name)
-    • Manual "Clear Cache" option in Settings
-    • YouTube Live streams support
-    • Improved error handling (members-only videos, bot detection)
+    ✨ NEW in v2.8:
+    • Automatic Update System (checks GitHub for new versions)
+    • Update status indicator on the main screen
+    • Manual update check in Settings
+    • New YouTube Browser grid layout (2x3) with thumbnails
+    • Video titles, channels, and duration below thumbnails
+    • Green selection frame navigation
+    • Page counter (Page X of Y)
+    • Improved stability and bug fixes
 
     Main Features:
     • Search YouTube videos
@@ -1256,13 +1253,7 @@ class CiefpYouTubeMainMenu(Screen):
     • Live channels (save your favorites)
     • Creating and saving playlists
     • Configurable max results
-
-    Player types:
-    • GStreamer (4097) - default, works with all
-    • DVB Player (5002) - original Enigma2 player
-    • Exteplayer3 (5001) - requires ServiceApp
-    • MoviePlayer - SINGLE PLAY ONLY (full controls)
-
+    
     Created by Ciefp
     © 2026"""
         self.session.open(MessageBox, about_text, MessageBox.TYPE_INFO)

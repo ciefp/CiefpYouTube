@@ -4,6 +4,8 @@ from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.MenuList import MenuList
 from Components.ProgressBar import ProgressBar
+from Components.Pixmap import Pixmap
+from Tools.LoadPixmap import LoadPixmap
 from Screens.ChoiceBox import ChoiceBox
 from enigma import eServiceReference, eTimer
 from enigma import ePicLoad
@@ -541,39 +543,65 @@ class CacheManager:
 
 
 # ============================================================
-# CIEFP SHORTS PLAYER - izbor videa iz playliste
+# CIEFP SHORTS PLAYER - GRID 2x3 sa opisom ispod slika
 # ============================================================
 class CiefpShortsPlayer(Screen):
     skin = """
         <screen position="center,center" size="1920,1080" title="CiefpYouTube Player" backgroundColor="#660033" flags="wfNoBorder">
+            <!-- Header -->
             <eLabel position="0,0" size="1920,100" backgroundColor="#1a1a1a" zPosition="-1" />
-            <widget name="playlist_title" position="60,25" size="1800,50" font="Regular;40" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" />
+            <widget name="playlist_title" position="60,25" size="1500,50" font="Regular;40" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" />
 
-            <widget source="list" render="Listbox" position="60,150" size="1800,800" scrollbarMode="showOnDemand" zPosition="2">
-                <convert type="TemplatedMultiContent">
-                    {
-                        "template": [
-                            MultiContentEntryPixmapAlphaTest(pos=(0,0), size=(160,90), png=2, flags=BT_SCALE),
-                            MultiContentEntryText(pos=(180,5), size=(1200,40), font=0, text=0),
-                            MultiContentEntryText(pos=(180,45), size=(1200,30), font=1, text=1),
-                            MultiContentEntryText(pos=(1550,5), size=(200,40), font=0, text=3, flags=RT_HALIGN_RIGHT)
-                        ],
-                        "fonts": [gFont("Regular",28), gFont("Regular",22)],
-                        "itemHeight": 100
-                    }
-                </convert>
-            </widget>
+            <!-- Status (Page X of Y) u zaglavlju desno -->
+            <widget name="page_label" position="1600,25" size="260,50" font="Regular;30" halign="right" foregroundColor="#ffcc00" backgroundColor="#1a1a1a" transparent="1" />
 
-            <widget name="status" position="60,970" size="1800,40" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
-            <widget name="controls" position="60,1020" size="1800,40" font="Regular;20" foregroundColor="#03fc1c" backgroundColor="#660033" transparent="1" />
+            <!-- GRID (2 reda x 3 kolone) - Slike su 580x326 -->
+            <!-- Prvi red -->
+            <widget name="pix_0" position="30,130" size="580,326" alphatest="blend" />
+            <widget name="pix_1" position="650,130" size="580,326" alphatest="blend" />
+            <widget name="pix_2" position="1270,130" size="580,326" alphatest="blend" />
+
+            <widget name="title_0" position="30,460" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+            <widget name="title_1" position="650,460" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+            <widget name="title_2" position="1270,460" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+
+            <widget name="info_0" position="30,520" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+            <widget name="info_1" position="650,520" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+            <widget name="info_2" position="1270,520" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+
+            <!-- Drugi red -->
+            <widget name="pix_3" position="30,590" size="580,326" alphatest="blend" />
+            <widget name="pix_4" position="650,590" size="580,326" alphatest="blend" />
+            <widget name="pix_5" position="1270,590" size="580,326" alphatest="blend" />
+
+            <widget name="title_3" position="30,920" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+            <widget name="title_4" position="650,920" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+            <widget name="title_5" position="1270,920" size="580,60" font="Regular;22" halign="left" foregroundColor="#ffffff" backgroundColor="#660033" transparent="1" />
+
+            <widget name="info_3" position="30,980" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+            <widget name="info_4" position="650,980" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+            <widget name="info_5" position="1270,980" size="580,40" font="Regular;24" halign="center" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
+
+            <!-- Frame za selekciju (mora biti iznad slika, zato zPosition 10) -->
+            <widget name="selection_frame" position="30,130" size="580,326" zPosition="10" alphatest="on" />
+
+            <!-- Footer -->
+            <widget name="status" position="60,1030" size="1800,30" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#660033" transparent="1" />
         </screen>
     """
+
     def __init__(self, session, playlist, webcam_mode=False, bouquet_version="", playlist_title=""):
         Screen.__init__(self, session)
         self.session = session
         self.playlist = playlist
         self.index = 0
         self.playlist_title = playlist_title
+
+        # Grid postavke
+        self.grid_columns = 3
+        self.grid_rows = 2
+        self.grid_page_size = self.grid_columns * self.grid_rows
+        self.grid_index = 0
 
         # Postavi dinamički naslov
         if self.playlist_title:
@@ -582,51 +610,136 @@ class CiefpShortsPlayer(Screen):
             display_title = "..:: CiefpYouTube Browser ::.."
 
         self["playlist_title"] = Label(display_title)
+        self["status"] = Label("Arrows Navigate | OK Options | EXIT Back")
+        self["page_label"] = Label("")
 
+        # Inicijalizacija grid widgeta
+        self.grid_pixmaps = []
+        self.grid_titles = []
+        self.grid_infos = []
 
-        self["status"] = Label("")
-        self["controls"] = Label("▲/▼ Select | OK Options | EXIT Back")
+        for i in range(self.grid_page_size):
+            self[f"pix_{i}"] = Pixmap()
+            self[f"title_{i}"] = Label("")
+            self[f"info_{i}"] = Label("")
+            self.grid_pixmaps.append(self[f"pix_{i}"])
+            self.grid_titles.append(self[f"title_{i}"])
+            self.grid_infos.append(self[f"info_{i}"])
 
-        from Components.Sources.List import List
-        self["list"] = List([])
+        self["selection_frame"] = Pixmap()
 
-        # Čuvamo reference na ePicLoad objekte da ih GC ne obriše
-        self.picloads = {}
-
+        # Actions
         self["actions"] = ActionMap(["SetupActions", "DirectionActions"], {
             "cancel": self.close,
             "ok": self.okClicked,
-            "down": self["list"].down,
-            "up": self["list"].up
+            "up": self.moveUp,
+            "down": self.moveDown,
+            "left": self.moveLeft,
+            "right": self.moveRight,
         }, -1)
 
-        self.populateMenu()
-
-    def populateMenu(self):
-        # Inicijalno prikazujemo listu bez slika (None)
-        self.menu_items = []
-        for i, video in enumerate(self.playlist):
-            title = video.get('title', 'Unknown Video')
-            author = video.get('author', 'Unknown')
-            duration = video.get('duration', '')
-
-            self.menu_items.append((
-                title,  # 0
-                author,  # 1
-                None,  # 2 - nema slike za sada
-                duration,  # 3
-                video  # 4
-            ))
-
-        self["list"].list = self.menu_items
+        self.onLayoutFinish.append(self.load_frame)
+        self.onLayoutFinish.append(self.render_grid)
 
         # Pokreni učitavanje slika u pozadini
         threading.Thread(target=self._load_thumbnails_bg, daemon=True).start()
 
+    def load_frame(self):
+        """Učitava frame.png iz CiefpYouTube foldera."""
+        frame_path = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/frame.png"
+
+        if os.path.exists(frame_path):
+            frame_pixmap = LoadPixmap(frame_path)
+            if frame_pixmap and self["selection_frame"].instance:
+                self["selection_frame"].instance.setPixmap(frame_pixmap)
+                self["selection_frame"].show()
+        else:
+            print(f"[CiefpYouTube] frame.png not found at: {frame_path}")
+
+    def render_grid(self):
+        """Prikazuje trenutnu stranicu sa 6 videa."""
+        if not self.playlist:
+            return
+
+        page = self.grid_index // self.grid_page_size
+        start = page * self.grid_page_size
+        end = min(start + self.grid_page_size, len(self.playlist))
+
+        # Prikaz stranice
+        total_pages = (len(self.playlist) + self.grid_page_size - 1) // self.grid_page_size
+        self["page_label"].setText(f"Page {page + 1} of {total_pages}")
+
+        for slot in range(self.grid_page_size):
+            idx = start + slot
+            if idx < end:
+                video = self.playlist[idx]
+                title = video.get('title', 'Unknown Video')
+                author = video.get('author', 'Unknown')
+                duration = video.get('duration', '')
+
+                # Postavi tekst ispod slike
+                self.grid_titles[slot].setText(title[:60] + "..." if len(title) > 60 else title)
+                self.grid_infos[slot].setText(f"{author} | {duration}")
+
+                # Postavi thumbnail direktno iz keša ako postoji (da ne čekamo učitavanje)
+                thumb_url = video.get('thumbnail', '')
+                if thumb_url:
+                    video_id = video.get('url', str(idx))
+                    local_path = download_thumbnail(thumb_url, video_id)  # Vraća keširani fajl ako postoji
+                    if local_path and os.path.exists(local_path):
+                        pixmap = LoadPixmap(local_path)
+                        if pixmap and self.grid_pixmaps[slot].instance:
+                            self.grid_pixmaps[slot].instance.setPixmap(pixmap)
+                    else:
+                        # Ako nema keša, očisti sliku da se ne vidi stara
+                        if self.grid_pixmaps[slot].instance:
+                            self.grid_pixmaps[slot].instance.setPixmap(None)
+            else:
+                # Očisti slotove koji nemaju video
+                self.grid_titles[slot].setText("")
+                self.grid_infos[slot].setText("")
+                if self.grid_pixmaps[slot].instance:
+                    self.grid_pixmaps[slot].instance.setPixmap(None)
+
+        self.update_selector()
+
+    def update_selector(self):
+        """Pomera frame na trenutno selektovanu sliku."""
+        slot = self.grid_index % self.grid_page_size
+        row = slot // self.grid_columns
+        col = slot % self.grid_columns
+
+        # Koordinate na osnovu skin-a (X: 30 + col*620, Y: 130 + row*460)
+        x = 30 + (col * 620)
+        y = 130 + (row * 460)
+
+        if self["selection_frame"].instance:
+            from enigma import ePoint
+            self["selection_frame"].instance.move(ePoint(x, y))
+
+    def moveUp(self):
+        if self.grid_index - self.grid_columns >= 0:
+            self.grid_index -= self.grid_columns
+            self.render_grid()
+
+    def moveDown(self):
+        if self.grid_index + self.grid_columns < len(self.playlist):
+            self.grid_index += self.grid_columns
+            self.render_grid()
+
+    def moveLeft(self):
+        if self.grid_index > 0:
+            self.grid_index -= 1
+            self.render_grid()
+
+    def moveRight(self):
+        if self.grid_index < len(self.playlist) - 1:
+            self.grid_index += 1
+            self.render_grid()
+
     def _load_thumbnails_bg(self):
-        """Učitava slike u pozadini koristeći LoadPixmap (radi na svim imidžima)."""
+        """Učitava slike u pozadini i postavlja ih na ekran."""
         from twisted.internet import reactor
-        from Tools.LoadPixmap import LoadPixmap
 
         for i, video in enumerate(self.playlist):
             thumb_url = video.get('thumbnail', '')
@@ -634,13 +747,11 @@ class CiefpShortsPlayer(Screen):
                 continue
 
             video_id = video.get('url', str(i))
-            # Preuzmi ako već nije preuzeto
             local_path = download_thumbnail(thumb_url, video_id)
             if not local_path:
                 continue
 
             try:
-                # Učitaj sliku kao Pixmap
                 pixmap = LoadPixmap(local_path)
                 if pixmap:
                     reactor.callFromThread(self._update_thumb, i, pixmap)
@@ -648,29 +759,28 @@ class CiefpShortsPlayer(Screen):
                 print(f"[CiefpYouTube] LoadPixmap error: {e}")
 
     def _update_thumb(self, index, pixmap):
-        """Ažurira sliku u listi nakon učitavanja."""
+        """Ažurira sliku u gridu nakon učitavanja (samo ako je na trenutnoj stranici)."""
         try:
-            if index < len(self.menu_items):
-                item = self.menu_items[index]
-                new_item = (
-                    item[0],
-                    item[1],
-                    pixmap,
-                    item[3],
-                    item[4]
-                )
-                self.menu_items[index] = new_item
-                self["list"].list = self.menu_items
+            # Proveravamo da li indeks pripada trenutno prikazanoj stranici
+            page = self.grid_index // self.grid_page_size
+            start = page * self.grid_page_size
+            end = start + self.grid_page_size
+
+            if start <= index < end:
+                slot = index - start
+                if 0 <= slot < self.grid_page_size:
+                    if self.grid_pixmaps[slot].instance:
+                        self.grid_pixmaps[slot].instance.setPixmap(pixmap)
         except Exception as e:
             print(f"[CiefpYouTube] Thumb update error: {e}")
 
     def okClicked(self):
-        current = self["list"].getCurrent()
-        if not current:
+        if not self.playlist or self.grid_index >= len(self.playlist):
             return
 
-        current_video = current[4]
+        current_video = self.playlist[self.grid_index]
 
+        # Pronađi pravi index u originalnoj listi
         for i, v in enumerate(self.playlist):
             if v.get('url') == current_video.get('url'):
                 self.index = i
@@ -699,26 +809,19 @@ class CiefpShortsPlayer(Screen):
         self._execute_playback_mode(mode, current_video)
 
     def _execute_playback_mode(self, mode, video):
-        """Izvršava playback mode bez ChoiceBox-a."""
         if mode == "stream_360":
             self.closeAndPlay(video.get('url'), video.get('title', 'Video'))
-
         elif mode == "play_1080":
             self.session.open(PreDownloadPlayer, video, quality="1080")
-
         elif mode == "play_720":
             self.session.open(PreDownloadPlayer, video, quality="720")
-
         elif mode == "download_mp4":
             from .ytdownloader import YouTubeDownloaderScreen
             self.session.open(YouTubeDownloaderScreen, selected_videos=[video])
-
         elif mode == "download_mp3":
             from .ytdownloader import YouTubeDownloaderScreen
             self.session.open(YouTubeDownloaderScreen, selected_videos=[video])
-
         else:
-            # Fallback - stream 360p
             self.closeAndPlay(video.get('url'), video.get('title', 'Video'))
 
     def choiceCallback(self, answer):
@@ -730,29 +833,22 @@ class CiefpShortsPlayer(Screen):
 
         if mode == "stream_360":
             self.closeAndPlay(current_video.get('url'), current_video.get('title', 'Video'))
-
         elif mode == "play_1080":
             self.session.open(PreDownloadPlayer, current_video, quality="1080")
-
         elif mode == "play_720":
             self.session.open(PreDownloadPlayer, current_video, quality="720")
-
         elif mode == "download_mp4":
             from .ytdownloader import YouTubeDownloaderScreen
             self.session.open(YouTubeDownloaderScreen, selected_videos=[current_video])
-
         elif mode == "download_mp3":
             from .ytdownloader import YouTubeDownloaderScreen
             self.session.open(YouTubeDownloaderScreen, selected_videos=[current_video])
-
         elif mode == "playlist":
             self.session.open(CiefpPlaylistPlayer, self.playlist, self.index)
 
     def closeAndPlay(self, orig_url, title):
-        """Pusti stream preko HLS manifesta (exteplayer3 podržava HLS)."""
         cached = get_cached_url(orig_url)
         if cached and cached.startswith("http"):
-            print(f"[CiefpYouTube] Using cached HLS for {title[:40]}")
             self._play_hls(cached, title)
             return
 
@@ -771,23 +867,17 @@ class CiefpShortsPlayer(Screen):
         threading.Thread(target=worker, daemon=True).start()
 
     def _play_hls(self, hls_url, title):
-        """Pusti HLS URL direktno preko 4097."""
         try:
             self.close()
             time.sleep(0.3)
             ref = eServiceReference(4097, 0, hls_url)
             ref.setName(title)
             self.session.nav.playService(ref)
-            print(f"[CiefpYouTube] Playing HLS: {hls_url[:100]}")
         except Exception as e:
             print(f"[CiefpYouTube] Error playing HLS: {e}")
 
     def _play_error_short(self, orig_url, title, err):
-        """Fallback ako ekstrakcija ne uspe."""
-        print(f"[CiefpYouTube] Extraction failed: {err}")
         log_broken_link(orig_url, title, str(err)[:100])
-
-        # Ako je video zaključan za članove, lepo obavesti korisnika
         if "members-only" in err or "Join this channel" in err:
             self["status"].setText("Video is for members only. Skipping...")
         else:
