@@ -27,6 +27,12 @@ from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
 PLUGIN_VERSION = "2.6"
+# === UPDATE SYSTEM CONSTANTS ===
+UPDATE_VERSION_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/version.txt"
+UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/installer.sh"
+PLUGIN_DIR = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube"
+BACKUP_FILE = "/tmp/ciefpyoutube_backup.tar.gz"
+UPDATE_LOG = "/tmp/ciefp_youtube_update.log"
 USER_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/user_channels.json"
 LIVE_CHANNELS_FILE = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/live_channels.json"
 PLAYLISTS_DIR = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/playlists/"
@@ -60,6 +66,33 @@ def save_settings(settings):
         return True
     except:
         return False
+def update_log(message):
+    """Loguje update poruke u /tmp."""
+    try:
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open(UPDATE_LOG, 'a') as f:
+            f.write(f"[{timestamp}] {message}\n")
+    except:
+        pass
+
+
+def get_remote_version():
+    """Preuzima verziju sa GitHub-a. Vraća (version, error)."""
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+
+        req = urllib.request.Request(
+            UPDATE_VERSION_URL,
+            headers={'User-Agent': 'Mozilla/5.0', 'Cache-Control': 'no-cache'}
+        )
+        with urllib.request.urlopen(req, context=ctx, timeout=15) as response:
+            data = response.read().decode('utf-8').strip()
+            version = data.split('\n')[0].strip()
+            return version, None
+    except Exception as e:
+        return None, str(e)[:150]
 
 def get_player_type():
     """Vraća tip playera iz settings (4097, 5001 ili 5002)"""
@@ -221,6 +254,12 @@ class SettingsScreen(Screen, ConfigListScreen):
             default="no"
         )
         self.list.append(getConfigListEntry("Clear Cache (thumbs & HLS):", self.clear_cache_entry))
+        # --- NOVO: Check for plugin update ---
+        self.check_update_entry = ConfigSelection(
+            choices=[("no", "No"), ("yes", "Yes - check now")],
+            default="no"
+        )
+        self.list.append(getConfigListEntry("Check for Plugin Update:", self.check_update_entry))
 
         ConfigListScreen.__init__(self, self.list, session=self.session)
 
@@ -238,6 +277,21 @@ class SettingsScreen(Screen, ConfigListScreen):
             "cancel": self.cancel,
             "ok": self.save,
         }, -2)
+
+    def start_plugin_update(session):
+        """Globalna funkcija za pokretanje update-a (koristi se iz Settings)."""
+
+        class _UpdateHelper:
+            pass
+
+        helper = _UpdateHelper()
+        helper.session = session
+        helper.start_update = CiefpYouTubeMainMenu.start_update.__get__(helper)
+        helper._do_update = CiefpYouTubeMainMenu._do_update.__get__(helper)
+        helper._update_finished = CiefpYouTubeMainMenu._update_finished.__get__(helper)
+        helper._restart_enigma = CiefpYouTubeMainMenu._restart_enigma.__get__(helper)
+
+        helper.start_update(True)
 
     def get_ytdlp_version(self):
         """Vraća trenutnu verziju yt-dlp."""
@@ -365,6 +419,38 @@ class SettingsScreen(Screen, ConfigListScreen):
             self.session.open(MessageBox, f"Cache cleared! ({deleted_count} items removed)", MessageBox.TYPE_INFO)
         except Exception as e:
             self.session.open(MessageBox, f"Error clearing cache:\n{str(e)}", MessageBox.TYPE_ERROR)
+    def _run_update_check(self):
+        def worker():
+            remote_version, err = get_remote_version()
+            from twisted.internet import reactor
+            reactor.callFromThread(self._show_update_result, remote_version, err)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _show_update_result(self, remote_version, err):
+        if err:
+            self.session.open(MessageBox,
+                              f"Update check failed:\n{err}",
+                              MessageBox.TYPE_ERROR)
+            return
+
+        if remote_version and remote_version > PLUGIN_VERSION:
+            msg = (f"📥 New version available!\n\n"
+                   f"Current: v{PLUGIN_VERSION}\n"
+                   f"Available: v{remote_version}\n\n"
+                   f"Update now?")
+            self.session.openWithCallback(self._do_plugin_update, MessageBox, msg, MessageBox.TYPE_YESNO)
+        else:
+            self.session.open(MessageBox,
+                              f"✅ Plugin is up to date!\n\nVersion: v{PLUGIN_VERSION}",
+                              MessageBox.TYPE_INFO)
+
+    def _do_plugin_update(self, answer):
+        if not answer:
+            return
+        # Zatvori settings i pokreni update
+        self.close()
+        start_plugin_update(self.session)
 
     def delete_all_playlists(self):
         """Briše sve plejliste iz PLAYLISTS_DIR"""
@@ -443,6 +529,15 @@ class SettingsScreen(Screen, ConfigListScreen):
                 self.session.open(MessageBox, f"Error deleting: {str(e)}", MessageBox.TYPE_ERROR)
 
     def save(self):
+        # Provjera za update plugina
+        if self.check_update_entry.value == "yes":
+            self.check_update_entry.value = "no"
+            try:
+                self["config"].invalidate(self.check_update_entry)
+            except:
+                pass
+            self._run_update_check()
+            return
         # --- NOVO: Provera za Clear Cache ---
         if self.clear_cache_entry.value == "yes":
             self.clear_cache_entry.value = "no"
@@ -677,6 +772,9 @@ class CiefpYouTubeMainMenu(Screen):
 
             <eLabel position="755,1015" size="30,30" backgroundColor="blue" zPosition="2" />
             <eLabel text="ABOUT" position="795,1010" size="150,40" font="Regular;30" foregroundColor="#ffffff" backgroundColor="#1a1a1a" transparent="1" zPosition="2" />
+            
+            <!-- VERSION STATUS (iza ABOUT) -->
+            <widget name="version_status" position="1000,1010" size="850,40" font="Regular;24" halign="right" foregroundColor="#55ff55" backgroundColor="#1a1a1a" transparent="1" zPosition="2" />
         </screen>
     """
 
@@ -772,6 +870,7 @@ class CiefpYouTubeMainMenu(Screen):
 
         self["menu"] = MenuList(self.list)
         self["status"] = Label("")
+        self["version_status"] = Label("")
         self["status"].setText("Select category or search YouTube")
         
         self["actions"] = ActionMap(["WizardActions", "DirectionActions", "ColorActions"], {
@@ -784,11 +883,158 @@ class CiefpYouTubeMainMenu(Screen):
             "yellow": self.openSettings,
             "blue": self.showAbout,
         }, -1)
+        # Tiha provjera update-a 2s nakon otvaranja
+        self.onLayoutFinish.append(self._startup_update_check)
 
     def loadIcon(self):
         icon_path = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/icons/youtube.png"
         if os.path.exists(icon_path):
             self["youtube_icon"].instance.setPixmapFromFile(icon_path)
+    # ==================== UPDATE SYSTEM ====================
+    def _startup_update_check(self):
+        """Tiha provjera update-a pri startu."""
+        from twisted.internet import reactor
+        reactor.callLater(2, lambda: self.check_for_updates(silent=True))
+
+    def check_for_updates(self, silent=True):
+        """Provjerava da li postoji nova verzija."""
+        if getattr(self, '_update_check_running', False):
+            return
+        self._update_check_running = True
+
+        def worker():
+            remote_version, err = get_remote_version()
+            from twisted.internet import reactor
+            reactor.callFromThread(self._on_version_checked, remote_version, err, silent)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_version_checked(self, remote_version, err, silent):
+        self._update_check_running = False
+
+        if err:
+            update_log(f"Version check failed: {err}")
+            self.showVersionStatus("⚠ Update check failed", "#ff5555")
+            if not silent:
+                self.session.open(MessageBox,
+                                  f"Update check failed:\n{err}",
+                                  MessageBox.TYPE_ERROR)
+            return
+
+        update_log(f"Remote: {remote_version} | Local: {PLUGIN_VERSION}")
+
+        if remote_version and remote_version > PLUGIN_VERSION:
+            self.showVersionStatus(f"📥 Update available: v{remote_version}", "#ffaa00")
+            msg = (f"📥 New version available!\n\n"
+                   f"Current: v{PLUGIN_VERSION}\n"
+                   f"Available: v{remote_version}\n\n"
+                   f"Install now?")
+            self.session.openWithCallback(self.start_update, MessageBox, msg, MessageBox.TYPE_YESNO)
+        else:
+            self.showVersionStatus(f"✅ The plugin is up to date (v{PLUGIN_VERSION})", "#55ff55")
+            if not silent:
+                self.session.open(MessageBox,
+                                  f"✅ Plugin is up to date!\n\nVersion: v{PLUGIN_VERSION}",
+                                  MessageBox.TYPE_INFO)
+
+    def start_update(self, answer):
+        if not answer:
+            return
+
+        update_log("User accepted update")
+        self.showVersionStatus("⏳ Downloading update...", "#ffcc00")
+        self.session.open(MessageBox,
+                          "Downloading and installing update...\n\nPlease wait, do NOT power off.",
+                          MessageBox.TYPE_INFO, timeout=8)
+
+        def worker():
+            success, message = self._do_update()
+            from twisted.internet import reactor
+            reactor.callFromThread(self._update_finished, success, message)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _do_update(self):
+        """Backup + download installer.sh + izvršavanje. Vraća (success, message)."""
+        try:
+            # 1. Backup trenutnog foldera
+            update_log("Creating backup...")
+            try:
+                subprocess.run(
+                    ['tar', '-czf', BACKUP_FILE, '-C', os.path.dirname(PLUGIN_DIR),
+                     os.path.basename(PLUGIN_DIR)],
+                    timeout=60, capture_output=True
+                )
+                update_log(f"Backup created: {BACKUP_FILE}")
+            except Exception as e:
+                update_log(f"Backup warning: {e}")
+
+            # 2. Preuzmi installer.sh
+            update_log("Downloading installer...")
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+
+            req = urllib.request.Request(
+                UPDATE_SCRIPT_URL,
+                headers={'User-Agent': 'Mozilla/5.0', 'Cache-Control': 'no-cache'}
+            )
+            with urllib.request.urlopen(req, context=ctx, timeout=30) as response:
+                script_data = response.read()
+
+            if len(script_data) < 100:
+                return False, "Downloaded installer too small"
+
+            script_path = "/tmp/ciefpyoutube_installer.sh"
+            with open(script_path, 'wb') as f:
+                f.write(script_data)
+            os.chmod(script_path, 0o755)
+
+            # 3. Izvrši installer
+            update_log("Running installer...")
+            result = subprocess.run(
+                ['/bin/bash', script_path],
+                capture_output=True, text=True, timeout=300
+            )
+
+            update_log(f"Installer exit code: {result.returncode}")
+            if result.stdout:
+                update_log(f"STDOUT: {result.stdout[-500:]}")
+
+            if result.returncode == 0:
+                return True, "Update completed successfully!"
+            else:
+                err = (result.stderr or "unknown error")[:200]
+                return False, f"Installer failed: {err}"
+
+        except subprocess.TimeoutExpired:
+            return False, "Update timeout (>5 min)"
+        except Exception as e:
+            return False, str(e)[:200]
+
+    def _update_finished(self, success, message):
+        update_log(f"Update result: success={success}, msg={message}")
+
+        if success:
+            self.showVersionStatus("✅ Update installed - restart needed", "#55ff55")
+            msg = (f"✅ {message}\n\n"
+                   f"Restart Enigma2 now to apply changes?")
+            self.session.openWithCallback(self._restart_enigma, MessageBox, msg, MessageBox.TYPE_YESNO)
+        else:
+            self.showVersionStatus("❌ Update failed", "#ff5555")
+            self.session.open(MessageBox,
+                              f"❌ Update failed:\n\n{message}\n\nBackup is at:\n{BACKUP_FILE}",
+                              MessageBox.TYPE_ERROR)
+
+    def _restart_enigma(self, answer):
+        if answer:
+            update_log("Restarting Enigma2...")
+            os.system("killall -9 enigma2")
+
+    def showVersionStatus(self, text=""):
+        """Prikazuje status update-a u dnu glavnog ekrana."""
+        if "version_status" in self:
+            self["version_status"].setText(text)
 
     def loadUserChannels(self):
         if os.path.exists(USER_CHANNELS_FILE):
