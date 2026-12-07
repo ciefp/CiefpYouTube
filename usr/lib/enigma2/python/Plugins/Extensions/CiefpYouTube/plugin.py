@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.6"
+PLUGIN_VERSION = "2.7"
 # === UPDATE SYSTEM CONSTANTS ===
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/version.txt"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/installer.sh"
@@ -140,8 +140,6 @@ class SettingsScreen(Screen, ConfigListScreen):
 
         self["separator0"] = Label()
         self["separator1"] = Label()
-        self["separator2"] = Label()
-        self["separator3"] = Label()
         self["plugin_title"] = Label("..:: CiefpYouTube Settings ::..")
 
         # ===== Quality choices =====
@@ -278,21 +276,6 @@ class SettingsScreen(Screen, ConfigListScreen):
             "ok": self.save,
         }, -2)
 
-    def start_plugin_update(session):
-        """Globalna funkcija za pokretanje update-a (koristi se iz Settings)."""
-
-        class _UpdateHelper:
-            pass
-
-        helper = _UpdateHelper()
-        helper.session = session
-        helper.start_update = CiefpYouTubeMainMenu.start_update.__get__(helper)
-        helper._do_update = CiefpYouTubeMainMenu._do_update.__get__(helper)
-        helper._update_finished = CiefpYouTubeMainMenu._update_finished.__get__(helper)
-        helper._restart_enigma = CiefpYouTubeMainMenu._restart_enigma.__get__(helper)
-
-        helper.start_update(True)
-
     def get_ytdlp_version(self):
         """Vraća trenutnu verziju yt-dlp."""
         try:
@@ -419,6 +402,7 @@ class SettingsScreen(Screen, ConfigListScreen):
             self.session.open(MessageBox, f"Cache cleared! ({deleted_count} items removed)", MessageBox.TYPE_INFO)
         except Exception as e:
             self.session.open(MessageBox, f"Error clearing cache:\n{str(e)}", MessageBox.TYPE_ERROR)
+
     def _run_update_check(self):
         def worker():
             remote_version, err = get_remote_version()
@@ -448,9 +432,13 @@ class SettingsScreen(Screen, ConfigListScreen):
     def _do_plugin_update(self, answer):
         if not answer:
             return
-        # Zatvori settings i pokreni update
+        # Zatvori Settings i otvori glavni meni pa pokreni update
         self.close()
-        start_plugin_update(self.session)
+        from twisted.internet import reactor
+        def _open_and_update():
+            main = self.session.open(CiefpYouTubeMainMenu)
+            reactor.callLater(1, lambda: main.start_update(True))
+        reactor.callLater(0.5, _open_and_update)
 
     def delete_all_playlists(self):
         """Briše sve plejliste iz PLAYLISTS_DIR"""
@@ -893,8 +881,13 @@ class CiefpYouTubeMainMenu(Screen):
     # ==================== UPDATE SYSTEM ====================
     def _startup_update_check(self):
         """Tiha provjera update-a pri startu."""
-        from twisted.internet import reactor
-        reactor.callLater(2, lambda: self.check_for_updates(silent=True))
+        self.showVersionStatus("Checking for updates...")
+
+        # Koristimo eTimer umesto reactor.callLater za sigurnije pokretanje
+        from enigma import eTimer
+        self.update_timer = eTimer()
+        self.update_timer.callback.append(lambda: self.check_for_updates(silent=True))
+        self.update_timer.start(2000, True)  # 2000 ms = 2 sekunde
 
     def check_for_updates(self, silent=True):
         """Provjerava da li postoji nova verzija."""
@@ -903,7 +896,11 @@ class CiefpYouTubeMainMenu(Screen):
         self._update_check_running = True
 
         def worker():
-            remote_version, err = get_remote_version()
+            try:
+                remote_version, err = get_remote_version()
+            except Exception as e:
+                remote_version, err = None, str(e)
+
             from twisted.internet import reactor
             reactor.callFromThread(self._on_version_checked, remote_version, err, silent)
 
@@ -914,28 +911,34 @@ class CiefpYouTubeMainMenu(Screen):
 
         if err:
             update_log(f"Version check failed: {err}")
-            self.showVersionStatus("⚠ Update check failed", "#ff5555")
-            if not silent:
-                self.session.open(MessageBox,
-                                  f"Update check failed:\n{err}",
-                                  MessageBox.TYPE_ERROR)
+            self.showVersionStatus("Update check failed")
             return
 
         update_log(f"Remote: {remote_version} | Local: {PLUGIN_VERSION}")
 
-        if remote_version and remote_version > PLUGIN_VERSION:
-            self.showVersionStatus(f"📥 Update available: v{remote_version}", "#ffaa00")
-            msg = (f"📥 New version available!\n\n"
-                   f"Current: v{PLUGIN_VERSION}\n"
-                   f"Available: v{remote_version}\n\n"
-                   f"Install now?")
-            self.session.openWithCallback(self.start_update, MessageBox, msg, MessageBox.TYPE_YESNO)
-        else:
-            self.showVersionStatus(f"✅ The plugin is up to date (v{PLUGIN_VERSION})", "#55ff55")
-            if not silent:
-                self.session.open(MessageBox,
-                                  f"✅ Plugin is up to date!\n\nVersion: v{PLUGIN_VERSION}",
-                                  MessageBox.TYPE_INFO)
+        try:
+            def parse_ver(v):
+                try:
+                    return tuple(int(x) for x in str(v).split('.'))
+                except:
+                    return (0,)
+
+            remote_tuple = parse_ver(remote_version)
+            local_tuple = parse_ver(PLUGIN_VERSION)
+
+            if remote_tuple > local_tuple:
+                self.showVersionStatus(f"Update available: v{remote_version}")
+                msg = (f"New version available!\n\n"
+                       f"Current: v{PLUGIN_VERSION}\n"
+                       f"Available: v{remote_version}\n\n"
+                       f"Install now?")
+                self.session.openWithCallback(self.start_update, MessageBox, msg, MessageBox.TYPE_YESNO)
+            else:
+                self.showVersionStatus(f"✓ Plugin is up to date (v{PLUGIN_VERSION})")
+
+        except Exception as e:
+            update_log(f"Version parse error: {e}")
+            self.showVersionStatus("Version parse error")
 
     def start_update(self, answer):
         if not answer:
@@ -1031,10 +1034,35 @@ class CiefpYouTubeMainMenu(Screen):
             update_log("Restarting Enigma2...")
             os.system("killall -9 enigma2")
 
-    def showVersionStatus(self, text=""):
+    def showVersionStatus(self, text="", color=None):
         """Prikazuje status update-a u dnu glavnog ekrana."""
-        if "version_status" in self:
+        if "version_status" not in self:
+            return
+        try:
+            # Postavi tekst
             self["version_status"].setText(text)
+            self["version_status"].show()
+
+            # TRIK: Forsiraj Enigma2 da precrta Label tako što ćemo ga naizmenično skloniti i vratiti u sledećem ciklusu
+            from enigma import eTimer
+            if not hasattr(self, '_refresh_timer'):
+                self._refresh_timer = eTimer()
+                self._refresh_timer.callback.append(self._do_refresh_label)
+            self._refresh_timer.start(100, True)  # Nakon 100ms forsiraj refresh
+
+        except Exception as e:
+            print(f"[CiefpYouTube] version_status error: {e}")
+
+    def _do_refresh_label(self):
+        """Privremeno sakrije i ponovo prikaže Label kako bi se forsirao repaint."""
+        if "version_status" in self:
+            try:
+                txt = self["version_status"].getText()
+                self["version_status"].hide()
+                self["version_status"].setText(txt)
+                self["version_status"].show()
+            except:
+                pass
 
     def loadUserChannels(self):
         if os.path.exists(USER_CHANNELS_FILE):
@@ -1195,17 +1223,16 @@ class CiefpYouTubeMainMenu(Screen):
     def openSettings(self):
         """Open settings screen"""
         self.session.open(SettingsScreen, self.settingsClosed)
-    
+
     def settingsClosed(self, changed):
         if changed:
-            # Reload settings and recreate extractor
             self.settings = load_settings()
             self.extractor = ShortsExtractor(
                 quality=self.settings.get('quality', '1080'),
                 max_results=int(self.settings.get('max_results', '30'))
             )
             self["status"].setText(f"Settings updated! Quality: {self.settings.get('quality', '1080')}p, Max: {self.settings.get('max_results', '30')}")
-            self["info"].setText(f"Settings: {self.settings.get('quality', '1080')}p | {self.settings.get('max_results', '30')} videos")
+            # self["info"].setText(...)  <-- OBRISATI
 
     def showAbout(self):
         about_text = f"""CiefpYouTube v{PLUGIN_VERSION}
