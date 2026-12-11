@@ -305,6 +305,37 @@ def extract_hls_url(url, quality="720"):
 
     return None, last_err
 
+
+def extract_direct_url(url, quality="720"):
+    """
+    Ekstrahuje DIREKTNI MP4 URL (video+audio u jednom fajlu).
+    Ovo radi u SVIM plejerima (GStreamer i Exteplayer3) bez potrebe za .mpd fajlom.
+    """
+    if quality == "2160":
+        fmt = "best[height<=2160][ext=mp4]/best[ext=mp4]/best"
+    elif quality == "1080":
+        fmt = "best[height<=1080][ext=mp4]/best[ext=mp4]/best"
+    elif quality == "720":
+        fmt = "best[height<=720][ext=mp4]/best[ext=mp4]/best"
+    else:
+        fmt = "best[ext=mp4]/best"
+
+    cmd = [
+        'yt-dlp', '-g', '-f', fmt,
+        '--no-warnings', '--no-check-formats',
+        '--js-runtimes', 'node',
+        url
+    ]
+
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if result.returncode == 0 and result.stdout.strip():
+            # yt-dlp vraća SAMO JEDAN URL za single-stream format
+            return result.stdout.strip().split('\n')[0], None
+        return None, result.stderr[:200]
+    except Exception as e:
+        return None, str(e)[:200]
+
 def create_mpd_file(video_url, audio_url, video_title=None, output_dir=None):
     """
     Pravi MPEG-DASH .mpd fajl koji GStreamer može da pušti.
@@ -640,7 +671,6 @@ class CiefpShortsPlayer(Screen):
 
         self.onLayoutFinish.append(self.load_frame)
         self.onLayoutFinish.append(self.render_grid)
-
         # Pokreni učitavanje slika u pozadini
         threading.Thread(target=self._load_thumbnails_bg, daemon=True).start()
 
@@ -847,34 +877,45 @@ class CiefpShortsPlayer(Screen):
             self.session.open(CiefpPlaylistPlayer, self.playlist, self.index)
 
     def closeAndPlay(self, orig_url, title):
+        # 1. Proveri keš
         cached = get_cached_url(orig_url)
         if cached and cached.startswith("http"):
-            self._play_hls(cached, title)
+            self._play_unified_stream(cached, title)
             return
 
         self["status"].setText("Extracting stream (please wait)...")
-        quality = load_quality_setting()
 
         def worker():
-            hls_url, err = extract_hls_url(orig_url, quality)
+            # 2. Koristi extract_with_ytdlp koji vraća JEDAN URL (video+audio zajedno)
+            # Ovo garantuje kompatibilnost i sa 4097 i sa 5002 plejerom
+            direct_url, err = extract_with_ytdlp(orig_url)
             from twisted.internet import reactor
-            if hls_url:
-                set_cached_url(orig_url, hls_url)
-                reactor.callFromThread(self._play_hls, hls_url, title)
+
+            if direct_url:
+                set_cached_url(orig_url, direct_url)
+                reactor.callFromThread(self._play_unified_stream, direct_url, title)
             else:
                 reactor.callFromThread(self._play_error_short, orig_url, title, err or "no URL")
 
         threading.Thread(target=worker, daemon=True).start()
 
-    def _play_hls(self, hls_url, title):
+    def _play_unified_stream(self, stream_url, title):
+        """Pusti stream i zatvori grid da bi plejer preuzeo ekran."""
         try:
+            # 3. KLJUČNO: Zatvori full-screen grid DA BI video plejer mogao da preuzme ekran
             self.close()
-            time.sleep(0.3)
-            ref = eServiceReference(4097, 0, hls_url)
+            time.sleep(0.3)  # Kratka pauza da Enigma2 oslobodi grafičke resurse
+
+            # 4. Uzmi podešeni plejer iz settings (4097 ili 5002)
+            player_type = int(get_player_type())
+
+            # 5. Pokreni reprodukciju
+            ref = eServiceReference(player_type, 0, stream_url)
             ref.setName(title)
             self.session.nav.playService(ref)
+
         except Exception as e:
-            print(f"[CiefpYouTube] Error playing HLS: {e}")
+            print(f"[CiefpYouTube] Error playing unified stream: {e}")
 
     def _play_error_short(self, orig_url, title, err):
         log_broken_link(orig_url, title, str(err)[:100])
@@ -882,6 +923,23 @@ class CiefpShortsPlayer(Screen):
             self["status"].setText("Video is for members only. Skipping...")
         else:
             self["status"].setText(f"Error: {str(err)[:100]}")
+
+    def _play_direct(self, direct_url, title):
+        """Pusti direktan MP4 URL (single stream, bez .mpd komplikacija)."""
+        try:
+            # 1. Zatvori ekran pre puštanja videa (KLJUČNO za full-screen)
+            self.close()
+            time.sleep(0.3)
+
+            # 2. Koristi igrač podešen u settings (4097 ili 5002)
+            # Pošto je direct_url sada single-stream MP4, radiće u oba bez problema
+            player_type = int(get_player_type())
+            ref = eServiceReference(player_type, 0, direct_url)
+            ref.setName(title)
+            self.session.nav.playService(ref)
+
+        except Exception as e:
+            print(f"[CiefpYouTube] Error playing direct URL: {e}")
 
 # ============================================================
 # CIEFP PLAYLIST PLAYER - sekvencijalna reprodukcija playliste
@@ -892,15 +950,23 @@ class CiefpPlaylistPlayer(Screen):
         self.skin = f"""
         <screen position="center,0" size="1920,160" title="CiefpYouTube Playlist" backgroundColor="#ff000000" flags="wfNoBorder">
             <eLabel position="0,0" size="1920,160" backgroundColor="#{alpha_hex}00000e" zPosition="1" />
+
+            <!-- LEVA STRANA (Tekstovi) -->
             <eLabel text="NOW PLAYING:" position="50,20" size="180,40" font="Regular;22" foregroundColor="#ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" />
-            <widget name="title" position="240,15" size="1630,50" font="Regular;30" foregroundColor="#ffffff" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
+            <widget name="title" position="240,15" size="1100,50" font="Regular;30" foregroundColor="#ffffff" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
             <eLabel text="NEXT:" position="50,75" size="180,40" font="Regular;20" foregroundColor="#ffffff" backgroundColor="#00000000" transparent="1" zPosition="2" />
-            <widget name="next_title" position="240,72" size="1200,40" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
+            <widget name="next_title" position="240,72" size="1100,40" font="Regular;24" foregroundColor="#ffcc00" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
             <widget name="playlist_info" position="50,120" size="300,30" font="Regular;22" foregroundColor="#00ffcc" backgroundColor="transparent" transparent="1" zPosition="2" />
-            <widget name="status" position="900,120" size="500,30" font="Regular;22" halign="right" foregroundColor="#ffcc00" backgroundColor="transparent" transparent="1" zPosition="2" />    
+            <widget name="status" position="900,120" size="500,30" font="Regular;22" halign="left" foregroundColor="#ffcc00" backgroundColor="transparent" transparent="1" zPosition="2" />    
             <widget name="controls" position="240,120" size="700,30" font="Regular;22" foregroundColor="#03fc1c" backgroundColor="#{alpha_hex}00000e" transparent="1" zPosition="2" />
-            <widget name="duration" position="1400,115" size="180,40" font="Regular;30" halign="right" foregroundColor="#00ffcc" backgroundColor="transparent" transparent="1" zPosition="2"/>
-            <widget name="time" position="1600,110" size="300,50" font="Regular;36" halign="right" foregroundColor="#ffffff" backgroundColor="transparent" transparent="1" zPosition="2"/>
+
+            <!-- DESNA STRANA (Vreme i Ikonice) -->
+            <widget name="duration" position="1350,115" size="180,40" font="Regular;30" halign="right" foregroundColor="#00ffcc" backgroundColor="transparent" transparent="1" zPosition="2"/>
+            <widget name="time" position="1550,110" size="300,50" font="Regular;36" halign="right" foregroundColor="#ffffff" backgroundColor="transparent" transparent="1" zPosition="2"/>
+
+            <!-- IKONICE ZA REZOLUCIJU I YOUTUBE -->
+            <widget name="res_icon" position="1600,10" size="100,100" alphatest="blend" zPosition="3" />
+            <widget name="yt_icon" position="1720,15" size="160,80" alphatest="blend" zPosition="3" />
         </screen>
         """
         Screen.__init__(self, session)
@@ -909,6 +975,16 @@ class CiefpPlaylistPlayer(Screen):
         self.index = start_index
         self.play_count = 0
 
+        # 1. PRVO kreiraj widgete (Pixmap)
+        self["res_icon"] = Pixmap()
+        self["yt_icon"] = Pixmap()
+        self.resolution = ""
+
+        # 2. ZATIM ih sakrij
+        self["res_icon"].hide()
+        self["yt_icon"].hide()
+
+        # 3. Ostali labeli
         self["title"] = Label("Loading...")
         self["next_title"] = Label("")
         self["status"] = Label("")
@@ -934,7 +1010,8 @@ class CiefpPlaylistPlayer(Screen):
         except:
             self.playlist_timer.timeout.connect(self.playlistTimerCallback)
 
-        self.startExtraction()
+        # Umesto self.startExtraction() na kraju __init__, stavi:
+        self.onLayoutFinish.append(self.startExtraction)
 
     def updateTime(self):
         try:
@@ -942,6 +1019,56 @@ class CiefpPlaylistPlayer(Screen):
             self["time"].setText(time.strftime("%H:%M:%S"))
         except:
             pass
+
+    def _update_resolution_icon(self):
+        """Prepoznaje rezoluciju na osnovu HLS linka i postavlja odgovarajuću ikonicu."""
+        if not self.resolution:
+            if self["res_icon"].instance:
+                self["res_icon"].hide()
+            return
+
+        if not self["res_icon"].instance:
+            return  # Ako instance još nije spreman, preskoči
+
+        self["res_icon"].show()
+        if "1080" in self.resolution or "2160" in self.resolution or "1440" in self.resolution:
+            icon = "FHD.png"
+        elif "720" in self.resolution:
+            icon = "HD.png"
+        else:
+            icon = "SD.png"
+
+        path = f"/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/icons/{icon}"
+        if os.path.exists(path):
+            self["res_icon"].instance.setPixmap(LoadPixmap(path))
+        else:
+            self["res_icon"].hide()
+
+    def _update_yt_icon(self):
+        """Prikazuje mali YouTube logo."""
+        if not self["yt_icon"].instance:
+            return  # Ako instance još nije spreman, preskoči
+
+        path = "/usr/lib/enigma2/python/Plugins/Extensions/CiefpYouTube/icons/yt_icon.png"
+        if os.path.exists(path):
+            self["yt_icon"].instance.setPixmap(LoadPixmap(path))
+            self["yt_icon"].show() # <-- Dodaj ovo obavezno
+
+    def _extract_resolution_from_url(self, url):
+        """Pokušava da izvuče rezoluciju iz HLS linka (itag)."""
+        import re
+        # itag/137 = 1080p, itag/136 = 720p, itag/135 = 480p
+        if "itag/137" in url or "itag/248" in url or "itag/299" in url:
+            return "1080"
+        elif "itag/136" in url or "itag/247" in url or "itag/298" in url:
+            return "720"
+        elif "itag/135" in url or "itag/134" in url or "itag/133" in url:
+            return "480"
+        # Ako ne možemo da nađemo itag, pretraži tekst
+        match = re.search(r'(1080|720|480)', url)
+        if match:
+            return match.group(1)
+        return "1080"  # Default
 
     def startExtraction(self):
         self.playlist_timer.stop()
@@ -964,9 +1091,12 @@ class CiefpPlaylistPlayer(Screen):
 
         if self.index + 1 < len(self.playlist):
             self.preload_next(self.playlist, self.index + 1)
-
+        # Provera keša
         cached = get_cached_url(url)
         if cached and cached.startswith("http"):
+            # Izvuci rezoluciju iz keširanog linka
+            self.resolution = self._extract_resolution_from_url(cached)
+            self._update_resolution_icon()
             self._play_hls(cached, title)
             return
 
@@ -985,6 +1115,11 @@ class CiefpPlaylistPlayer(Screen):
 
     def _play_hls(self, hls_url, title):
         try:
+            # Postavi rezoluciju i osveži ikonice
+            self.resolution = self._extract_resolution_from_url(hls_url)
+            self._update_resolution_icon()
+            self._update_yt_icon()
+
             ref = eServiceReference(4097, 0, hls_url)
             ref.setName(title)
             self.session.nav.playService(ref)
@@ -1012,15 +1147,25 @@ class CiefpPlaylistPlayer(Screen):
         threading.Thread(target=worker, daemon=True).start()
 
     def _play_direct(self, direct_url, title):
+        """Pusti direktan MP4 URL (sa ili bez SUBURI separatora)."""
         try:
+            # Proveri da li je SUBURI format (video+audio odvojeno)
+            if '#SUBURI#' in direct_url:
+                # Kreiraj lokalni MPD fajl kao originalni plugin
+                video_url, audio_url = direct_url.split('#SUBURI#', 1)
+                mpd_path = create_mpd_file(video_url, audio_url, title)
+                if mpd_path:
+                    ref = eServiceReference(4097, 0, mpd_path)
+                    ref.setName(title)
+                    self.session.nav.playService(ref)
+                    return
+
+            # Single stream - pusti direktno
             ref = eServiceReference(4097, 0, direct_url)
             ref.setName(title)
             self.session.nav.playService(ref)
-            self["status"].setText("")
-            self.playlist_timer.start(1000, False)
         except Exception as e:
-            print(f"[CiefpYouTube] Error: {e}")
-            self.showError(str(e)[:30])
+            print(f"[CiefpYouTube] Error playing direct URL: {e}")
 
     def _play_error(self, orig_url, title, err):
         print(f"[CiefpYouTube] Extract failed: {err}")

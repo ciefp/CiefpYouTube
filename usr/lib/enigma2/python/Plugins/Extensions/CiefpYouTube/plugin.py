@@ -26,7 +26,7 @@ from .shortsplayer import CiefpShortsPlayer
 from .ytdownloader import YouTubeDownloaderScreen
 
 PLUGIN_NAME = "CiefpYouTube"
-PLUGIN_VERSION = "2.8"
+PLUGIN_VERSION = "2.9"
 # === UPDATE SYSTEM CONSTANTS ===
 UPDATE_VERSION_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/version.txt"
 UPDATE_SCRIPT_URL = "https://raw.githubusercontent.com/ciefp/CiefpYoutube/main/installer.sh"
